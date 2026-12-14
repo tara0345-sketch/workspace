@@ -1,0 +1,1973 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>봉사회장단 업무 워크스페이스</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Pretendard & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Lucide Icons -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eef6ff',
+              100: '#d9eaff',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+            }
+          }
+        }
+      }
+    };
+  </script>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- 상단 알림 토스트 컨테이너 -->
+  <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- 숨겨진 JSON 백업 복원용 파일 인풋 -->
+  <input type="file" id="import-json-input" accept=".json" class="hidden" onchange="handleImportJson(event)" />
+
+  <!-- 상단 내비게이션 헤더 -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-10 h-10 rounded-xl bg-brand-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i data-lucide="layout-grid" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-bold text-slate-900 tracking-tight">전도인실 · 봉사회장단 워크스페이스</h1>
+            <span id="sync-badge" class="hidden md:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+              로컬 저장됨
+            </span>
+          </div>
+          <p class="text-xs text-slate-500 hidden sm:block">임원 7인 공동 업무 현황 · 전도인실/봉사회장단 분류 · 준비상황 공유 허브</p>
+        </div>
+      </div>
+
+      <!-- 우측 액션 버튼 그룹 -->
+      <div class="flex items-center gap-2">
+        <button onclick="copyAllStatusForKakao()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-amber-400 hover:bg-amber-500 text-slate-900 transition shadow-xs cursor-pointer" title="현재 선택된 카테고리의 업무 현황을 카카오톡 단체방 붙여넣기 형식으로 복사">
+          <i data-lucide="message-square-share" class="w-4 h-4"></i>
+          <span class="hidden md:inline">카톡 공유 복사</span>
+          <span class="md:hidden">공유</span>
+        </button>
+
+        <button onclick="openSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs sm:text-sm font-medium bg-white hover:bg-slate-100 text-slate-700 border border-slate-200 transition cursor-pointer" title="구글 캘린더 및 백업·동기화 설정">
+          <i data-lucide="calendar-cog" class="w-4 h-4 text-brand-600"></i>
+          <span class="hidden sm:inline">캘린더·백업 설정</span>
+        </button>
+
+        <button onclick="openTaskModal()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-sm transition cursor-pointer">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span>새 업무 등록</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- 메인 콘텐츠 영역 -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+
+    <!-- 0. 핵심 카테고리 전환 탭 바 (전체 보기 / 전도인실 업무 / 봉사회장단 업무) -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-2 shadow-xs">
+      <div class="grid grid-cols-3 gap-2">
+        <button onclick="setCategoryFilter('ALL')" id="cat-tab-ALL" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-xs transition cursor-pointer">
+          <i data-lucide="layers" class="w-4 h-4 hidden sm:inline"></i>
+          <span>전체 보기</span>
+          <span id="cat-badge-ALL" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-white">0</span>
+        </button>
+
+        <button onclick="setCategoryFilter('전도인실 업무')" id="cat-tab-전도인실 업무" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-teal-50/70 hover:text-teal-800 transition cursor-pointer">
+          <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+          <span>전도인실 업무</span>
+          <span id="cat-badge-전도인실 업무" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800">0</span>
+        </button>
+
+        <button onclick="setCategoryFilter('봉사회장단 업무')" id="cat-tab-봉사회장단 업무" class="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-indigo-50/70 hover:text-indigo-800 transition cursor-pointer">
+          <span class="w-2 h-2 rounded-full bg-indigo-500"></span>
+          <span>봉사회장단 업무</span>
+          <span id="cat-badge-봉사회장단 업무" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800">0</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 1. 상단 요약 통계 카드 (전체 업무, 전도인실 업무 현황, 봉사회장단 업무 현황, 완료율) -->
+    <section class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+      <!-- 전체 업무 카드 -->
+      <div onclick="setCategoryFilter('ALL'); setStatusFilter('ALL');" class="text-left bg-white p-4 sm:p-5 rounded-2xl border border-slate-200 shadow-xs transition hover:shadow-md hover:border-slate-300 cursor-pointer">
+        <div class="flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-medium text-slate-500">전체 업무</span>
+          <span class="w-8 h-8 rounded-lg bg-slate-100 text-slate-700 flex items-center justify-center">
+            <i data-lucide="briefcase" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="stat-total-count" class="text-2xl sm:text-3xl font-bold text-slate-900">0</span>
+          <span class="text-xs text-slate-400">건</span>
+        </div>
+        <p id="stat-total-sub" class="mt-1 text-[11px] text-slate-400">시작 0 · 준비 0 · 완료 0</p>
+      </div>
+
+      <!-- 전도인실 업무 현황 카드 -->
+      <div onclick="setCategoryFilter('전도인실 업무')" class="text-left bg-white p-4 sm:p-5 rounded-2xl border border-teal-200/80 shadow-xs transition hover:shadow-md hover:border-teal-400 cursor-pointer">
+        <div class="flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-semibold text-teal-800">전도인실 업무 현황</span>
+          <span class="w-8 h-8 rounded-lg bg-teal-50 text-teal-600 flex items-center justify-center">
+            <i data-lucide="door-open" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="stat-evangelism-count" class="text-2xl sm:text-3xl font-bold text-teal-700">0</span>
+          <span class="text-xs text-teal-600/70">건</span>
+        </div>
+        <p id="stat-evangelism-sub" class="mt-1 text-[11px] text-teal-700/80">진행중 0건 · 완료 0건</p>
+      </div>
+
+      <!-- 봉사회장단 업무 현황 카드 -->
+      <div onclick="setCategoryFilter('봉사회장단 업무')" class="text-left bg-white p-4 sm:p-5 rounded-2xl border border-indigo-200/80 shadow-xs transition hover:shadow-md hover:border-indigo-400 cursor-pointer">
+        <div class="flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-semibold text-indigo-800">봉사회장단 업무 현황</span>
+          <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+            <i data-lucide="users-round" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="stat-board-count" class="text-2xl sm:text-3xl font-bold text-indigo-700">0</span>
+          <span class="text-xs text-indigo-600/70">건</span>
+        </div>
+        <p id="stat-board-sub" class="mt-1 text-[11px] text-indigo-700/80">진행중 0건 · 완료 0건</p>
+      </div>
+
+      <!-- 전체 완료율 카드 -->
+      <div onclick="setStatusFilter('완료')" class="text-left bg-white p-4 sm:p-5 rounded-2xl border border-emerald-200/80 shadow-xs transition hover:shadow-md hover:border-emerald-400 cursor-pointer">
+        <div class="flex items-center justify-between">
+          <span class="text-xs sm:text-sm font-semibold text-emerald-800">전체 완료율</span>
+          <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+            <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+          </span>
+        </div>
+        <div class="mt-2 flex items-baseline gap-2">
+          <span id="stat-completion-rate" class="text-2xl sm:text-3xl font-bold text-emerald-700">0%</span>
+          <span id="stat-completion-fraction" class="text-xs text-slate-400">(0/0)</span>
+        </div>
+        <div class="mt-2 w-full bg-slate-100 rounded-full h-1.5 overflow-hidden">
+          <div id="stat-completion-bar" class="bg-emerald-500 h-1.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 2. 빠른 간편 기입 바 (카테고리 원클릭 선택 포함) -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-xs">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-brand-600"></span>
+          <h2 class="text-sm font-bold text-slate-800">빠른 업무 등록</h2>
+          <span class="text-xs text-slate-400 hidden sm:inline">— 분류(전도인실/봉사회장단), 기간, 내용, 상태, 담당자를 선택해 바로 추가하세요</span>
+        </div>
+        <button type="button" onclick="toggleQuickForm()" id="toggle-quick-btn" class="text-xs text-slate-500 hover:text-slate-800 flex items-center gap-1 cursor-pointer">
+          <span>접기</span>
+          <i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>
+        </button>
+      </div>
+
+      <form id="quick-task-form" onsubmit="handleQuickSubmit(event)" class="space-y-3.5">
+        <!-- 업무 분류 원클릭 토글 줄 -->
+        <div class="flex flex-wrap items-center gap-2 pb-1">
+          <span class="text-xs font-semibold text-slate-600 mr-1">업무 분류:</span>
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 gap-1">
+            <label class="cursor-pointer">
+              <input type="radio" name="quick-category" value="전도인실 업무" class="peer sr-only" checked />
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 peer-checked:bg-teal-600 peer-checked:text-white shadow-2xs transition">
+                <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                전도인실 업무
+              </span>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="quick-category" value="봉사회장단 업무" class="peer sr-only" />
+              <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white shadow-2xs transition">
+                <span class="w-1.5 h-1.5 rounded-full bg-current"></span>
+                봉사회장단 업무
+              </span>
+            </label>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+          <!-- 시작일 -->
+          <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">시작일</label>
+            <input type="date" id="quick-start" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 bg-slate-50/50" />
+          </div>
+          <!-- 마감일 -->
+          <div class="md:col-span-2">
+            <label class="block text-xs font-medium text-slate-600 mb-1">마감일</label>
+            <input type="date" id="quick-end" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500 bg-slate-50/50" />
+          </div>
+          <!-- 업무 내용 -->
+          <div class="md:col-span-5">
+            <label class="block text-xs font-medium text-slate-600 mb-1">업무 내용</label>
+            <input type="text" id="quick-title" required placeholder="예: 중고등부 동계수련회 봉사자모집" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500 focus:border-brand-500" />
+          </div>
+          <!-- 준비과정 상태 -->
+          <div class="md:col-span-3">
+            <label class="block text-xs font-medium text-slate-600 mb-1">준비과정</label>
+            <div class="grid grid-cols-3 gap-1.5 bg-slate-100 p-1 rounded-xl">
+              <label class="cursor-pointer">
+                <input type="radio" name="quick-status" value="시작" class="peer sr-only" checked />
+                <span class="block text-center py-1.5 text-xs font-semibold rounded-lg text-slate-600 peer-checked:bg-sky-600 peer-checked:text-white transition">시작</span>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="quick-status" value="준비" class="peer sr-only" />
+                <span class="block text-center py-1.5 text-xs font-semibold rounded-lg text-slate-600 peer-checked:bg-amber-500 peer-checked:text-white transition">준비</span>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="quick-status" value="완료" class="peer sr-only" />
+                <span class="block text-center py-1.5 text-xs font-semibold rounded-lg text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white transition">완료</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- 담당자 7인 선택 칩 & 초기 준비현황 메모 -->
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pt-1">
+          <div class="flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-semibold text-slate-600 mr-1">담당자(7인):</span>
+            <div id="quick-assignees-container" class="flex flex-wrap gap-1.5">
+              <!-- JS로 7명 체크박스 칩 렌더링 -->
+            </div>
+          </div>
+
+          <div class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 flex-1 lg:max-w-md">
+            <input type="text" id="quick-note" placeholder="초기 준비현황 메모 (선택사항)" class="flex-1 rounded-xl border border-slate-300 px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+            <button type="submit" class="inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs sm:text-sm font-semibold transition shrink-0 cursor-pointer">
+              <i data-lucide="plus-circle" class="w-4 h-4"></i>
+              <span>업무 추가</span>
+            </button>
+          </div>
+        </div>
+      </form>
+    </section>
+
+    <!-- 3. 필터링 & 보기 전환 컨트롤 바 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-4 shadow-xs space-y-3">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+        <!-- 담당자별 필터 -->
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-1 md:pb-0">
+          <span class="text-xs font-semibold text-slate-500 shrink-0 mr-1 flex items-center gap-1">
+            <i data-lucide="users" class="w-3.5 h-3.5"></i> 담당자:
+          </span>
+          <div id="assignee-filter-bar" class="flex items-center gap-1.5 shrink-0">
+            <!-- JS로 전체 + 7명 버튼 생성 -->
+          </div>
+        </div>
+
+        <!-- 검색 및 보기 전환 탭 -->
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1 sm:w-52">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="search-input" oninput="renderWorkspace()" placeholder="업무명·메모 검색..." class="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+
+          <div class="inline-flex rounded-xl bg-slate-100 p-1 shrink-0">
+            <button onclick="switchView('list')" id="view-btn-list" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition cursor-pointer">
+              <i data-lucide="list-todo" class="w-3.5 h-3.5"></i>
+              <span>목록</span>
+            </button>
+            <button onclick="switchView('calendar')" id="view-btn-calendar" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
+              <span>월간 캘린더</span>
+            </button>
+            <button onclick="switchView('google')" id="view-btn-google" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer">
+              <i data-lucide="globe" class="w-3.5 h-3.5 text-brand-600"></i>
+              <span>구글 캘린더</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 상태 필터 배지 줄 -->
+      <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-100">
+        <div class="flex items-center gap-1.5">
+          <span class="text-xs font-semibold text-slate-500 mr-1">진행상태:</span>
+          <button onclick="setStatusFilter('ALL')" data-status-pill="ALL" class="status-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white cursor-pointer">전체 <span id="pill-count-ALL" class="opacity-80"></span></button>
+          <button onclick="setStatusFilter('시작')" data-status-pill="시작" class="status-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-sky-50 hover:text-sky-700 cursor-pointer">시작 <span id="pill-count-시작" class="opacity-80"></span></button>
+          <button onclick="setStatusFilter('준비')" data-status-pill="준비" class="status-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-amber-50 hover:text-amber-700 cursor-pointer">준비 <span id="pill-count-준비" class="opacity-80"></span></button>
+          <button onclick="setStatusFilter('완료')" data-status-pill="완료" class="status-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-emerald-50 hover:text-emerald-700 cursor-pointer">완료 <span id="pill-count-완료" class="opacity-80"></span></button>
+        </div>
+
+        <div class="flex items-center gap-3 text-xs text-slate-500">
+          <span id="filter-summary-text">전체 업무 표시 중</span>
+          <button onclick="resetFilters()" class="text-brand-600 hover:underline font-medium cursor-pointer">필터 초기화</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-A. 목록 보기 영역 -->
+    <section id="view-list" class="space-y-3">
+      <div id="task-list-container" class="space-y-3">
+        <!-- JS로 업무 카드 렌더링 -->
+      </div>
+    </section>
+
+    <!-- 4-B. 자체 월간 캘린더 보기 영역 -->
+    <section id="view-calendar" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2">
+          <h3 id="calendar-month-label" class="text-lg font-bold text-slate-900">2026년 11월</h3>
+          <button onclick="goToTodayMonth()" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">오늘</button>
+        </div>
+        <div class="flex items-center gap-1.5">
+          <button onclick="changeCalendarMonth(-1)" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 cursor-pointer" title="이전 달">
+            <i data-lucide="chevron-left" class="w-4 h-4"></i>
+          </button>
+          <button onclick="changeCalendarMonth(1)" class="p-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 cursor-pointer" title="다음 달">
+            <i data-lucide="chevron-right" class="w-4 h-4"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- 요일 헤더 -->
+      <div class="grid grid-cols-7 text-center text-xs font-semibold text-slate-500 border-b border-slate-200 pb-2 mb-2">
+        <div class="text-rose-500">일</div>
+        <div>월</div>
+        <div>화</div>
+        <div>수</div>
+        <div>목</div>
+        <div>금</div>
+        <div class="text-blue-600">토</div>
+      </div>
+
+      <!-- 날짜 그리드 -->
+      <div id="calendar-grid" class="grid grid-cols-7 gap-1 sm:gap-2">
+        <!-- JS로 날짜 셀 렌더링 -->
+      </div>
+    </section>
+
+    <!-- 4-C. 구글 캘린더 임베드 보기 영역 -->
+    <section id="view-google" class="hidden bg-white rounded-2xl border border-slate-200 p-4 sm:p-6 shadow-xs space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-slate-100 pb-4">
+        <div>
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <i data-lucide="calendar" class="w-5 h-5 text-brand-600"></i>
+            봉사회장단 공유 구글 캘린더
+          </h3>
+          <p class="text-xs text-slate-500 mt-0.5">각 업무의 '구글 캘린더 등록' 버튼을 누르면 공유 캘린더에 일정을 즉시 추가할 수 있습니다.</p>
+        </div>
+        <button onclick="openSettingsModal()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-brand-50 text-brand-700 hover:bg-brand-100 transition cursor-pointer shrink-0">
+          <i data-lucide="link" class="w-3.5 h-3.5"></i>
+          <span>공유 캘린더 주소 연결하기</span>
+        </button>
+      </div>
+
+      <div id="google-embed-wrapper" class="w-full min-h-[540px] rounded-xl overflow-hidden border border-slate-200 bg-slate-50 flex items-center justify-center">
+        <!-- 설정된 경우 iframe 표시, 미설정 시 안내 가이드 표시 -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 푸터 -->
+  <footer class="border-t border-slate-200 bg-white mt-12 py-4">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400">
+      <span>봉사회장단 협업 워크스페이스 · 담당자: 태성호, 김송규, 최광균, 한준희, 강덕원, 김선도, 최덕용</span>
+      <button onclick="resetToSampleData()" class="text-slate-400 hover:text-rose-600 underline cursor-pointer">샘플 데이터로 초기화</button>
+    </div>
+  </footer>
+
+  <!-- ========================================================= -->
+  <!-- 모달 1: 업무 상세 보기 / 준비현황 공유 타임라인 및 수정 모달 -->
+  <!-- ========================================================= -->
+  <div id="detail-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-2xl w-full shadow-xl border border-slate-200 overflow-hidden my-auto">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div class="flex flex-wrap items-center gap-2">
+          <span id="detail-category-badge" class="px-2.5 py-0.5 rounded-md text-xs font-bold border">전도인실</span>
+          <span id="detail-status-badge" class="px-2.5 py-0.5 rounded-full text-xs font-bold">완료</span>
+          <span id="detail-period-text" class="text-xs font-semibold text-slate-500">26/11/1 - 26/12/5</span>
+          <span id="detail-dday-badge" class="px-2 py-0.5 rounded-md text-[11px] font-bold">D-0</span>
+        </div>
+        <button onclick="closeDetailModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-200/60 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-5 max-h-[80vh] overflow-y-auto">
+        <div>
+          <h3 id="detail-title" class="text-lg sm:text-xl font-bold text-slate-900">업무 제목</h3>
+          <div class="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <span class="text-xs font-medium text-slate-500 mr-1">담당자:</span>
+            <div id="detail-assignees" class="flex flex-wrap gap-1.5"></div>
+          </div>
+        </div>
+
+        <!-- 진행 상태 즉시 변경 바 -->
+        <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-200/80 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <span class="text-xs font-bold text-slate-700">진행단계 변경:</span>
+          <div class="grid grid-cols-3 gap-2 flex-1 sm:max-w-xs">
+            <button type="button" onclick="changeDetailStatus('시작')" id="detail-btn-시작" class="py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer">시작</button>
+            <button type="button" onclick="changeDetailStatus('준비')" id="detail-btn-준비" class="py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer">준비</button>
+            <button type="button" onclick="changeDetailStatus('완료')" id="detail-btn-완료" class="py-1.5 rounded-lg text-xs font-semibold border transition cursor-pointer">완료</button>
+          </div>
+        </div>
+
+        <!-- 준비현황 공유 히스토리 / 타임라인 -->
+        <div class="space-y-3">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+              <i data-lucide="message-circle" class="w-4 h-4 text-brand-600"></i>
+              <span>준비현황 공유 기록</span>
+            </h4>
+            <button type="button" onclick="copySingleTaskShare()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 cursor-pointer">
+              <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+              <span>이 업무 현황 복사</span>
+            </button>
+          </div>
+
+          <div id="detail-logs-list" class="space-y-2.5 max-h-56 overflow-y-auto pr-1">
+            <!-- JS로 준비현황 메모 목록 렌더링 -->
+          </div>
+
+          <!-- 새 준비현황 코멘트 입력 -->
+          <form onsubmit="handleAddProgressLog(event)" class="bg-brand-50/60 p-3.5 rounded-xl border border-brand-100 space-y-2.5">
+            <div class="flex items-center gap-2">
+              <label class="text-xs font-semibold text-slate-700 shrink-0">작성자:</label>
+              <select id="log-author-select" class="rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs font-medium text-slate-800 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <!-- JS로 7명 옵션 생성 -->
+              </select>
+              <span class="text-[11px] text-slate-500">진행된 준비사항을 남겨 모두에게 공유하세요</span>
+            </div>
+            <div class="flex gap-2">
+              <input type="text" id="log-content-input" required placeholder="예: 1차 봉사자 명단 취합 완료 및 차량 배정표 초안 공유" class="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs sm:text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+              <button type="submit" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shrink-0 cursor-pointer">기록 남기기</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <!-- 하단 액션 버튼 -->
+      <div class="px-5 py-3.5 bg-slate-50 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openEditFromDetail()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 cursor-pointer">
+            <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+            <span>일정·담당자 수정</span>
+          </button>
+          <button type="button" onclick="deleteCurrentDetailTask()" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white border border-rose-200 hover:bg-rose-50 text-rose-600 cursor-pointer">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>삭제</span>
+          </button>
+        </div>
+
+        <button type="button" onclick="exportCurrentDetailToGoogleCalendar()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white shadow-xs cursor-pointer">
+          <i data-lucide="calendar-plus" class="w-4 h-4"></i>
+          <span>구글 캘린더에 일정 등록</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 모달 2: 업무 등록 / 전체 수정 모달                          -->
+  <!-- ========================================================= -->
+  <div id="task-form-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-xl border border-slate-200 overflow-hidden my-auto">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 id="modal-form-title" class="text-base font-bold text-slate-900">새 업무 등록</h3>
+        <button onclick="closeTaskModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="modal-task-form" onsubmit="handleModalTaskSubmit(event)" class="p-5 space-y-4">
+        <input type="hidden" id="edit-task-id" value="" />
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">업무 카테고리 분류 *</label>
+          <div class="grid grid-cols-2 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="modal-category" value="전도인실 업무" class="peer sr-only" checked />
+              <div class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-teal-600 peer-checked:text-white peer-checked:border-teal-600 transition">
+                <i data-lucide="door-open" class="w-4 h-4"></i>
+                <span>전도인실 업무</span>
+              </div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="modal-category" value="봉사회장단 업무" class="peer sr-only" />
+              <div class="flex items-center justify-center gap-1.5 py-2.5 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-indigo-600 peer-checked:text-white peer-checked:border-indigo-600 transition">
+                <i data-lucide="users-round" class="w-4 h-4"></i>
+                <span>봉사회장단 업무</span>
+              </div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1">업무 내용 *</label>
+          <input type="text" id="modal-title" required placeholder="예: 중고등부 동계수련회 봉사자모집" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">시작 기간 *</label>
+            <input type="date" id="modal-start" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">마감 기간 *</label>
+            <input type="date" id="modal-end" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500" />
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-700 mb-1.5">준비과정 상태 *</label>
+          <div class="grid grid-cols-3 gap-2">
+            <label class="cursor-pointer">
+              <input type="radio" name="modal-status" value="시작" class="peer sr-only" checked />
+              <div class="text-center py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-sky-600 peer-checked:text-white peer-checked:border-sky-600 transition">시작</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="modal-status" value="준비" class="peer sr-only" />
+              <div class="text-center py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-amber-500 peer-checked:text-white peer-checked:border-amber-500 transition">준비</div>
+            </label>
+            <label class="cursor-pointer">
+              <input type="radio" name="modal-status" value="완료" class="peer sr-only" />
+              <div class="text-center py-2 rounded-xl border border-slate-200 text-xs font-bold text-slate-600 peer-checked:bg-emerald-600 peer-checked:text-white peer-checked:border-emerald-600 transition">완료</div>
+            </label>
+          </div>
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1.5">
+            <label class="block text-xs font-semibold text-slate-700">담당자 선택 (7명 중 1명 이상) *</label>
+            <span class="text-[11px] text-slate-400">복수 선택 가능</span>
+          </div>
+          <div id="modal-assignees-container" class="flex flex-wrap gap-2">
+            <!-- JS로 7명 선택 칩 렌더링 -->
+          </div>
+        </div>
+
+        <div id="modal-initial-note-group">
+          <label class="block text-xs font-semibold text-slate-700 mb-1">초기 준비현황 메모</label>
+          <textarea id="modal-note" rows="2" placeholder="현재까지 진행된 준비상황이나 참고사항을 입력하세요." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-brand-500"></textarea>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeTaskModal()" class="px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-brand-600 hover:bg-brand-700 text-white shadow-xs cursor-pointer">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 모달 3: 구글 캘린더 및 백업·동기화 설정 모달             -->
+  <!-- ========================================================= -->
+  <div id="settings-modal" class="fixed inset-0 z-50 hidden bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl max-w-xl w-full shadow-xl border border-slate-200 overflow-hidden my-auto">
+      <div class="px-5 py-4 border-b border-slate-100 flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+          <i data-lucide="calendar-cog" class="w-5 h-5 text-brand-600"></i>
+          <span>구글 캘린더 & 데이터 백업·연동 설정</span>
+        </h3>
+        <button onclick="closeSettingsModal()" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveIntegrationSettings(event)" class="p-5 space-y-5">
+        <!-- 1. 구글 캘린더 임베드 URL -->
+        <div class="space-y-2">
+          <label class="block text-xs font-bold text-slate-800">1. 공유 구글 캘린더 Embed 주소 (선택)</label>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            구글 캘린더 PC 웹 → 우측 상단 <b>설정(톱니바퀴)</b> → 좌측에서 공유 캘린더 선택 → <b>캘린더 통합</b> 항목의 <code class="bg-slate-100 px-1 rounded">삽입 코드(iframe)</code> 또는 공개 URL을 붙여넣으면 상단 '구글 캘린더' 탭에서 바로 조회됩니다.
+          </p>
+          <input type="text" id="setting-gcal-url" placeholder="https://calendar.google.com/calendar/embed?src=..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+
+        <!-- 2. 데이터 백업 및 복원 (JSON) -->
+        <div class="space-y-2 pt-3 border-t border-slate-100">
+          <label class="block text-xs font-bold text-slate-800">2. 업무 데이터 파일 백업 / 복원 (JSON)</label>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            등록된 전도인실·봉사회장단 전체 업무 내역과 준비현황 기록을 JSON 파일로 저장하거나, 다른 기기에서 내보낸 백업 파일을 불러옵니다.
+          </p>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button type="button" onclick="exportBackupJson()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-slate-800 hover:bg-slate-900 text-white cursor-pointer">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>JSON 백업 파일 다운로드</span>
+            </button>
+            <button type="button" onclick="triggerImportJson()" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-semibold bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 cursor-pointer">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>백업 파일 불러오기</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 3. 7명 실시간 동기화 (Google Apps Script 웹앱 URL) -->
+        <div class="space-y-2 pt-3 border-t border-slate-100">
+          <div class="flex items-center justify-between">
+            <label class="block text-xs font-bold text-slate-800">3. 7명 실시간 데이터 동기화 URL (Google Sheets / Apps Script)</label>
+            <span class="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-brand-50 text-brand-700">고급 연동</span>
+          </div>
+          <p class="text-xs text-slate-500 leading-relaxed">
+            7명이 각자 기기에서 실시간으로 같은 DB를 보려면 구글 스프레드시트 Apps Script 웹앱 URL을 연결하세요.
+          </p>
+          <input type="url" id="setting-gas-url" placeholder="https://script.google.com/macros/s/.../exec" class="w-full rounded-xl border border-slate-300 px-3.5 py-2 text-xs focus:outline-none focus:ring-2 focus:ring-brand-500" />
+        </div>
+
+        <div class="pt-3 flex items-center justify-end gap-2 border-t border-slate-100">
+          <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-xl text-xs font-medium text-slate-600 hover:bg-slate-100 cursor-pointer">닫기</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white cursor-pointer">설정 저장</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- 자바스크립트 애플리케이션 로직                              -->
+  <!-- ========================================================= -->
+  <script>
+    // 1. 봉사회장단 고정 멤버 7인
+    const MEMBERS = ['태성호', '김송규', '최광균', '한준희', '강덕원', '김선도', '최덕용'];
+
+    // 카테고리 메타 정보 및 직관적 컬러 매핑
+    const CATEGORIES = {
+      '전도인실 업무': {
+        shortLabel: '전도인실',
+        badge: 'bg-teal-50 text-teal-800 border-teal-300',
+        dot: 'bg-teal-500',
+        calBar: 'border-l-4 border-l-teal-500'
+      },
+      '봉사회장단 업무': {
+        shortLabel: '봉사회장단',
+        badge: 'bg-indigo-50 text-indigo-800 border-indigo-300',
+        dot: 'bg-indigo-500',
+        calBar: 'border-l-4 border-l-indigo-500'
+      }
+    };
+
+    // 멤버별 고유 파스텔 아바타 컬러 매핑
+    const MEMBER_COLORS = {
+      '태성호': 'bg-indigo-100 text-indigo-700 border-indigo-200',
+      '김송규': 'bg-emerald-100 text-emerald-700 border-emerald-200',
+      '최광균': 'bg-sky-100 text-sky-700 border-sky-200',
+      '한준희': 'bg-amber-100 text-amber-800 border-amber-200',
+      '강덕원': 'bg-purple-100 text-purple-700 border-purple-200',
+      '김선도': 'bg-rose-100 text-rose-700 border-rose-200',
+      '최덕용': 'bg-teal-100 text-teal-700 border-teal-200'
+    };
+
+    // 상태별 배지 스타일
+    const STATUS_STYLES = {
+      '시작': {
+        badge: 'bg-sky-100 text-sky-800 border-sky-200',
+        dot: 'bg-sky-500',
+        activeBtn: 'bg-sky-600 text-white border-sky-600'
+      },
+      '준비': {
+        badge: 'bg-amber-100 text-amber-800 border-amber-200',
+        dot: 'bg-amber-500',
+        activeBtn: 'bg-amber-500 text-white border-amber-500'
+      },
+      '완료': {
+        badge: 'bg-emerald-100 text-emerald-800 border-emerald-200',
+        dot: 'bg-emerald-500',
+        activeBtn: 'bg-emerald-600 text-white border-emerald-600'
+      }
+    };
+
+    const STORAGE_KEY = 'volunteer_board_tasks_v2';
+    const SETTINGS_KEY = 'volunteer_board_settings_v1';
+
+    // 초기 샘플 데이터 (전도인실 업무 및 봉사회장단 업무 모두 포함)
+    const INITIAL_SAMPLE_TASKS = [
+      {
+        id: 'task-1',
+        category: '봉사회장단 업무',
+        startDate: '2026-11-01',
+        endDate: '2026-12-05',
+        title: '중고등부 동계수련회 봉사자모집',
+        status: '완료',
+        assignees: ['김송규', '한준희'],
+        logs: [
+          {
+            id: 'log-101',
+            author: '김송규',
+            text: '봉사자 모집 안내문 작성 및 주보/단톡방 공지 완료',
+            createdAt: '2026-11-05 14:20'
+          },
+          {
+            id: 'log-102',
+            author: '한준희',
+            text: '총 18명 지원 확정, 팀별 조편성 및 비상연락망 정리 완료',
+            createdAt: '2026-12-04 19:45'
+          }
+        ]
+      },
+      {
+        id: 'task-2',
+        category: '전도인실 업무',
+        startDate: '2026-12-01',
+        endDate: '2026-12-20',
+        title: '성탄절 새가족 초청 전도지 제작 및 구역별 배부',
+        status: '준비',
+        assignees: ['김선도', '최광균'],
+        logs: [
+          {
+            id: 'log-201',
+            author: '김선도',
+            text: '전도지 시안 확정 및 인쇄소 2,000부 발주 완료',
+            createdAt: '2026-12-07 10:30'
+          },
+          {
+            id: 'log-202',
+            author: '최광균',
+            text: '전도인실 물품 보관함 정리 및 각 전도팀별 수령 명부 비치 완료',
+            createdAt: '2026-12-13 15:10'
+          }
+        ]
+      },
+      {
+        id: 'task-3',
+        category: '봉사회장단 업무',
+        startDate: '2026-12-05',
+        endDate: '2026-12-24',
+        title: '성탄절 사랑의 연탄 및 생필품 나눔 봉사',
+        status: '준비',
+        assignees: ['태성호', '강덕원', '최덕용'],
+        logs: [
+          {
+            id: 'log-301',
+            author: '태성호',
+            text: '주민센터 연계 대상 15가구 선정 및 물품 견적 비교 완료',
+            createdAt: '2026-12-08 11:10'
+          },
+          {
+            id: 'log-302',
+            author: '강덕원',
+            text: '운반 차량 2대 섭외 완료, 우천 대비 우비 및 장갑 주문 진행중',
+            createdAt: '2026-12-13 16:30'
+          }
+        ]
+      },
+      {
+        id: 'task-4',
+        category: '전도인실 업무',
+        startDate: '2026-12-12',
+        endDate: '2026-12-31',
+        title: '전도인실 12월 노방전도 다과·핫팩 비품 점검 및 보충',
+        status: '시작',
+        assignees: ['한준희', '최덕용'],
+        logs: [
+          {
+            id: 'log-401',
+            author: '최덕용',
+            text: '핫팩 300개 및 종이컵·차류 재고 파악 완료, 추가 구매 진행 시작',
+            createdAt: '2026-12-14 11:20'
+          }
+        ]
+      }
+    ];
+
+    // 전역 상태 변수
+    let tasks = [];
+    let settings = { gcalEmbedUrl: '', gasApiUrl: '' };
+    let filterCategory = 'ALL'; // 'ALL' | '전도인실 업무' | '봉사회장단 업무'
+    let filterStatus = 'ALL';
+    let filterAssignee = 'ALL';
+    let currentView = 'list';
+    let calendarCursor = new Date(2026, 11, 1); // 기본 2026년 12월 표시
+    let activeDetailTaskId = null;
+
+    // =========================================================
+    // 초기화
+    // =========================================================
+    window.addEventListener('DOMContentLoaded', () => {
+      loadFromStorage();
+      initMemberSelectors();
+      setDefaultQuickDates();
+      renderWorkspace();
+      lucide.createIcons();
+    });
+
+    function loadFromStorage() {
+      try {
+        // 기존 v1 데이터가 있다면 마이그레이션 호환 처리
+        const rawTasks = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('volunteer_board_tasks_v1');
+        if (rawTasks) {
+          const parsed = JSON.parse(rawTasks);
+          tasks = parsed.map(t => ({
+            ...t,
+            category: t.category || '봉사회장단 업무'
+          }));
+          saveTasksToStorage();
+        } else {
+          tasks = JSON.parse(JSON.stringify(INITIAL_SAMPLE_TASKS));
+          saveTasksToStorage();
+        }
+
+        const rawSettings = localStorage.getItem(SETTINGS_KEY);
+        if (rawSettings) {
+          settings = JSON.parse(rawSettings);
+        }
+      } catch (err) {
+        console.error('데이터 로드 오류:', err);
+        tasks = JSON.parse(JSON.stringify(INITIAL_SAMPLE_TASKS));
+      }
+    }
+
+    function saveTasksToStorage() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
+        // Google Apps Script API가 설정되어 있다면 백그라운드 동기화 시도
+        if (settings.gasApiUrl) {
+          syncWithGoogleAppsScript();
+        }
+      } catch (err) {
+        showToast('저장 공간 오류로 데이터를 저장하지 못했습니다.', 'error');
+      }
+    }
+
+    async function syncWithGoogleAppsScript() {
+      const badge = document.getElementById('sync-badge');
+      if (!settings.gasApiUrl) return;
+      try {
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span> 동기화 중...`;
+        await fetch(settings.gasApiUrl, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'SAVE_ALL', tasks })
+        });
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> 클라우드 연동됨`;
+      } catch (e) {
+        badge.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span> 연동 확인필요`;
+      }
+    }
+
+    function setDefaultQuickDates() {
+      const today = new Date();
+      const nextWeek = new Date();
+      nextWeek.setDate(today.getDate() + 14);
+      document.getElementById('quick-start').value = formatDateISO(today);
+      document.getElementById('quick-end').value = formatDateISO(nextWeek);
+    }
+
+    // =========================================================
+    // 멤버 칩 및 필터 UI 초기화
+    // =========================================================
+    function initMemberSelectors() {
+      // 1. 빠른 등록 폼의 7인 체크박스 칩
+      const quickContainer = document.getElementById('quick-assignees-container');
+      quickContainer.innerHTML = MEMBERS.map(name => `
+        <label class="cursor-pointer select-none">
+          <input type="checkbox" name="quick-assignee" value="${name}" class="peer sr-only" />
+          <span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-medium border border-slate-200 bg-slate-50 text-slate-600 peer-checked:bg-brand-600 peer-checked:text-white peer-checked:border-brand-600 transition">
+            ${name}
+          </span>
+        </label>
+      `).join('');
+
+      // 2. 모달 폼의 7인 체크박스 칩
+      const modalContainer = document.getElementById('modal-assignees-container');
+      modalContainer.innerHTML = MEMBERS.map(name => `
+        <label class="cursor-pointer select-none">
+          <input type="checkbox" name="modal-assignee" value="${name}" class="peer sr-only" />
+          <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold border border-slate-200 bg-slate-50 text-slate-700 peer-checked:bg-brand-600 peer-checked:text-white peer-checked:border-brand-600 transition">
+            ${name}
+          </span>
+        </label>
+      `).join('');
+
+      // 3. 상세 모달의 작성자 셀렉트 박스
+      const authorSelect = document.getElementById('log-author-select');
+      authorSelect.innerHTML = MEMBERS.map(name => `<option value="${name}">${name}</option>`).join('');
+
+      // 4. 상단 담당자 필터 바
+      renderAssigneeFilterBar();
+    }
+
+    function renderAssigneeFilterBar() {
+      const bar = document.getElementById('assignee-filter-bar');
+      const allBtnClass = filterAssignee === 'ALL'
+        ? 'bg-slate-900 text-white border-slate-900'
+        : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+
+      let html = `<button onclick="setAssigneeFilter('ALL')" class="px-2.5 py-1 rounded-lg text-xs font-semibold border transition cursor-pointer ${allBtnClass}">전체</button>`;
+
+      html += MEMBERS.map(name => {
+        const isActive = filterAssignee === name;
+        const btnClass = isActive
+          ? 'bg-brand-600 text-white border-brand-600 shadow-xs'
+          : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50';
+        return `<button onclick="setAssigneeFilter('${name}')" class="px-2.5 py-1 rounded-lg text-xs font-medium border transition cursor-pointer ${btnClass}">${name}</button>`;
+      }).join('');
+
+      bar.innerHTML = html;
+    }
+
+    // =========================================================
+    // 날짜 포맷 유틸리티 ('2026-11-01' -> '26/11/1')
+    // =========================================================
+    function formatShortDate(isoStr) {
+      if (!isoStr) return '';
+      const parts = isoStr.split('-');
+      if (parts.length !== 3) return isoStr;
+      const yy = parts[0].slice(-2);
+      const m = parseInt(parts[1], 10);
+      const d = parseInt(parts[2], 10);
+      return `${yy}/${m}/${d}`;
+    }
+
+    function formatPeriodRange(startIso, endIso) {
+      return `${formatShortDate(startIso)} - ${formatShortDate(endIso)}`;
+    }
+
+    function formatDateISO(dateObj) {
+      const y = dateObj.getFullYear();
+      const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+      const d = String(dateObj.getDate()).padStart(2, '0');
+      return `${y}-${m}-${d}`;
+    }
+
+    function getNowTimestamp() {
+      const now = new Date();
+      return `${formatDateISO(now)} ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    }
+
+    // D-Day 계산 유틸리티
+    function getDDayBadgeInfo(endDateIso, status) {
+      if (status === '완료') {
+        return { text: '완료됨', cls: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
+      }
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const end = new Date(endDateIso + 'T00:00:00');
+      end.setHours(0, 0, 0, 0);
+      const diffDays = Math.round((end - today) / (1000 * 60 * 60 * 24));
+
+      if (diffDays === 0) {
+        return { text: 'D-Day', cls: 'bg-rose-100 text-rose-700 border-rose-300' };
+      } else if (diffDays > 0) {
+        if (diffDays <= 3) {
+          return { text: `D-${diffDays}`, cls: 'bg-amber-100 text-amber-800 border-amber-300' };
+        }
+        return { text: `D-${diffDays}`, cls: 'bg-slate-100 text-slate-600 border-slate-200' };
+      } else {
+        return { text: `D+${Math.abs(diffDays)} 지연`, cls: 'bg-rose-50 text-rose-600 border-rose-200' };
+      }
+    }
+
+    // =========================================================
+    // 전체 워크스페이스 렌더링
+    // =========================================================
+    function renderWorkspace() {
+      updateCategoryTabsAndStats();
+      const filtered = getFilteredTasks();
+      updateFilterSummaryText(filtered.length);
+
+      if (currentView === 'list') {
+        renderTaskList(filtered);
+      } else if (currentView === 'calendar') {
+        renderMonthlyCalendar(filtered);
+      } else if (currentView === 'google') {
+        renderGoogleEmbedView();
+      }
+      lucide.createIcons();
+    }
+
+    function updateCategoryTabsAndStats() {
+      const total = tasks.length;
+      const startCount = tasks.filter(t => t.status === '시작').length;
+      const prepCount = tasks.filter(t => t.status === '준비').length;
+      const doneCount = tasks.filter(t => t.status === '완료').length;
+
+      const evangTasks = tasks.filter(t => t.category === '전도인실 업무');
+      const evangInProgress = evangTasks.filter(t => t.status !== '완료').length;
+      const evangDone = evangTasks.filter(t => t.status === '완료').length;
+
+      const boardTasks = tasks.filter(t => t.category === '봉사회장단 업무');
+      const boardInProgress = boardTasks.filter(t => t.status !== '완료').length;
+      const boardDone = boardTasks.filter(t => t.status === '완료').length;
+
+      const rate = total > 0 ? Math.round((doneCount / total) * 100) : 0;
+
+      // 상단 카테고리 탭 배지 (진행 중 건수 표시)
+      document.getElementById('cat-badge-ALL').textContent = `진행 ${startCount + prepCount} / 전체 ${total}`;
+      document.getElementById('cat-badge-전도인실 업무').textContent = `진행 ${evangInProgress}`;
+      document.getElementById('cat-badge-봉사회장단 업무').textContent = `진행 ${boardInProgress}`;
+
+      // 상단 카테고리 탭 활성 스타일
+      const tabAll = document.getElementById('cat-tab-ALL');
+      const tabEvang = document.getElementById('cat-tab-전도인실 업무');
+      const tabBoard = document.getElementById('cat-tab-봉사회장단 업무');
+
+      tabAll.className = filterCategory === 'ALL'
+        ? 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-slate-900 text-white shadow-xs transition cursor-pointer'
+        : 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer';
+      document.getElementById('cat-badge-ALL').className = filterCategory === 'ALL'
+        ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-white'
+        : 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-700';
+
+      tabEvang.className = filterCategory === '전도인실 업무'
+        ? 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-teal-600 text-white shadow-xs transition cursor-pointer'
+        : 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-teal-50/70 hover:text-teal-800 transition cursor-pointer';
+      document.getElementById('cat-badge-전도인실 업무').className = filterCategory === '전도인실 업무'
+        ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-white'
+        : 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800';
+
+      tabBoard.className = filterCategory === '봉사회장단 업무'
+        ? 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-xs transition cursor-pointer'
+        : 'flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-semibold text-slate-600 hover:bg-indigo-50/70 hover:text-indigo-800 transition cursor-pointer';
+      document.getElementById('cat-badge-봉사회장단 업무').className = filterCategory === '봉사회장단 업무'
+        ? 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-white/20 text-white'
+        : 'px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800';
+
+      // 상단 4개 요약 카드 업데이트
+      document.getElementById('stat-total-count').textContent = total;
+      document.getElementById('stat-total-sub').textContent = `시작 ${startCount} · 준비 ${prepCount} · 완료 ${doneCount}`;
+
+      document.getElementById('stat-evangelism-count').textContent = evangTasks.length;
+      document.getElementById('stat-evangelism-sub').textContent = `진행중 ${evangInProgress}건 · 완료 ${evangDone}건`;
+
+      document.getElementById('stat-board-count').textContent = boardTasks.length;
+      document.getElementById('stat-board-sub').textContent = `진행중 ${boardInProgress}건 · 완료 ${boardDone}건`;
+
+      document.getElementById('stat-completion-rate').textContent = `${rate}%`;
+      document.getElementById('stat-completion-fraction').textContent = `(${doneCount}/${total})`;
+      document.getElementById('stat-completion-bar').style.width = `${rate}%`;
+
+      // 현재 선택된 카테고리 내 상태별 건수 계산
+      const categoryScopedTasks = tasks.filter(t => filterCategory === 'ALL' || t.category === filterCategory);
+      document.getElementById('pill-count-ALL').textContent = `(${categoryScopedTasks.length})`;
+      document.getElementById('pill-count-시작').textContent = `(${categoryScopedTasks.filter(t => t.status === '시작').length})`;
+      document.getElementById('pill-count-준비').textContent = `(${categoryScopedTasks.filter(t => t.status === '준비').length})`;
+      document.getElementById('pill-count-완료').textContent = `(${categoryScopedTasks.filter(t => t.status === '완료').length})`;
+
+      // 상태 필터 알약 버튼 스타일
+      document.querySelectorAll('.status-pill').forEach(btn => {
+        const st = btn.getAttribute('data-status-pill');
+        if (st === filterStatus) {
+          btn.className = 'status-pill px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-800 text-white cursor-pointer';
+        } else {
+          btn.className = 'status-pill px-2.5 py-1 rounded-lg text-xs font-medium bg-slate-100 text-slate-600 hover:bg-slate-200 cursor-pointer';
+        }
+      });
+    }
+
+    function getFilteredTasks() {
+      const keyword = (document.getElementById('search-input')?.value || '').trim().toLowerCase();
+      return tasks
+        .filter(task => {
+          const matchCategory = filterCategory === 'ALL' || task.category === filterCategory;
+          const matchStatus = filterStatus === 'ALL' || task.status === filterStatus;
+          const matchAssignee = filterAssignee === 'ALL' || task.assignees.includes(filterAssignee);
+          const matchKeyword = !keyword ||
+            task.title.toLowerCase().includes(keyword) ||
+            (task.category && task.category.toLowerCase().includes(keyword)) ||
+            task.assignees.some(a => a.includes(keyword)) ||
+            (task.logs && task.logs.some(l => l.text.toLowerCase().includes(keyword)));
+          return matchCategory && matchStatus && matchAssignee && matchKeyword;
+        })
+        .sort((a, b) => a.startDate.localeCompare(b.startDate));
+    }
+
+    function updateFilterSummaryText(count) {
+      const parts = [];
+      if (filterCategory !== 'ALL') parts.push(filterCategory);
+      if (filterAssignee !== 'ALL') parts.push(`담당자: ${filterAssignee}`);
+      if (filterStatus !== 'ALL') parts.push(`상태: ${filterStatus}`);
+      const label = parts.length > 0 ? `[${parts.join(' · ')}] ` : '';
+      document.getElementById('filter-summary-text').textContent = `${label}총 ${count}건의 업무가 표시됩니다.`;
+    }
+
+    // =========================================================
+    // 목록 보기 렌더링
+    // =========================================================
+    function renderTaskList(filteredTasks) {
+      const container = document.getElementById('task-list-container');
+
+      if (filteredTasks.length === 0) {
+        container.innerHTML = `
+          <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+            <div class="w-12 h-12 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+              <i data-lucide="inbox" class="w-6 h-6"></i>
+            </div>
+            <p class="text-sm font-semibold text-slate-700">조건에 해당하는 업무가 없습니다.</p>
+            <p class="text-xs text-slate-400 mt-1">필터를 초기화하거나 상단에서 새로운 업무를 등록해보세요.</p>
+          </div>
+        `;
+        return;
+      }
+
+      container.innerHTML = filteredTasks.map(task => {
+        const catMeta = CATEGORIES[task.category] || CATEGORIES['봉사회장단 업무'];
+        const stStyle = STATUS_STYLES[task.status] || STATUS_STYLES['시작'];
+        const periodStr = formatPeriodRange(task.startDate, task.endDate);
+        const dday = getDDayBadgeInfo(task.endDate, task.status);
+        const latestLog = task.logs && task.logs.length > 0 ? task.logs[task.logs.length - 1] : null;
+
+        const assigneeChips = task.assignees.map(person => {
+          const colorCls = MEMBER_COLORS[person] || 'bg-slate-100 text-slate-700 border-slate-200';
+          return `<span class="inline-flex items-center px-2 py-0.5 rounded-md text-xs font-semibold border ${colorCls}">${person}</span>`;
+        }).join('');
+
+        return `
+          <article class="bg-white rounded-2xl border border-slate-200 hover:border-brand-300 p-4 sm:p-5 shadow-xs hover:shadow-md transition group">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+              
+              <!-- 좌측: 카테고리 배지 + 기간 + D-Day + 상태 + 업무명 + 최신 준비현황 -->
+              <div class="space-y-2 flex-1 cursor-pointer" onclick="openDetailModal('${task.id}')">
+                <div class="flex flex-wrap items-center gap-2">
+                  <!-- [전도인실] / [봉사회장단] 구분 배지 -->
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold border ${catMeta.badge}">
+                    <span class="w-1.5 h-1.5 rounded-full ${catMeta.dot}"></span>
+                    ${catMeta.shortLabel}
+                  </span>
+
+                  <!-- 기간 배지 -->
+                  <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700 font-mono">
+                    <i data-lucide="calendar-range" class="w-3.5 h-3.5 text-slate-500"></i>
+                    ${periodStr}
+                  </span>
+
+                  <!-- D-Day 배지 -->
+                  <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[11px] font-bold border ${dday.cls}">
+                    ${dday.text}
+                  </span>
+
+                  <!-- 진행상태 배지 -->
+                  <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-bold border ${stStyle.badge}">
+                    <span class="w-1.5 h-1.5 rounded-full ${stStyle.dot}"></span>
+                    ${task.status}
+                  </span>
+
+                  <!-- 준비현황 메모 건수 -->
+                  <span class="inline-flex items-center gap-1 text-xs text-slate-400">
+                    <i data-lucide="message-square" class="w-3.5 h-3.5"></i>
+                    준비현황 ${task.logs ? task.logs.length : 0}건
+                  </span>
+                </div>
+
+                <!-- 업무 제목 -->
+                <h3 class="text-base sm:text-lg font-bold text-slate-900 group-hover:text-brand-600 transition">
+                  ${escapeHtml(task.title)}
+                </h3>
+
+                <!-- 최신 준비현황 요약 줄 -->
+                ${latestLog ? `
+                  <div class="bg-slate-50 rounded-xl px-3 py-2 text-xs text-slate-600 flex items-start gap-2 border border-slate-100">
+                    <span class="font-bold text-brand-700 shrink-0">[${latestLog.author}]</span>
+                    <span class="line-clamp-1 flex-1">${escapeHtml(latestLog.text)}</span>
+                    <span class="text-[11px] text-slate-400 shrink-0 hidden sm:inline">${latestLog.createdAt}</span>
+                  </div>
+                ` : `
+                  <p class="text-xs text-slate-400">아직 등록된 준비현황 메모가 없습니다. 클릭하여 진행상황을 공유하세요.</p>
+                `}
+              </div>
+
+              <!-- 우측: 담당자 + 원클릭 상태변경 + 구글 캘린더 등록 -->
+              <div class="flex flex-col sm:flex-row lg:flex-col items-start sm:items-center lg:items-end justify-between gap-3 pt-3 lg:pt-0 border-t lg:border-t-0 border-slate-100 shrink-0">
+                <!-- 담당자 목록 -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <span class="text-xs text-slate-400 mr-0.5">담당자:</span>
+                  ${assigneeChips}
+                </div>
+
+                <!-- 액션 버튼 그룹 -->
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <!-- 원클릭 상태 전환 버튼 -->
+                  <div class="inline-flex rounded-lg bg-slate-100 p-0.5 text-[11px] font-semibold">
+                    ${['시작', '준비', '완료'].map(st => `
+                      <button type="button" onclick="quickChangeStatus('${task.id}', '${st}')" class="px-2 py-1 rounded-md transition cursor-pointer ${task.status === st ? STATUS_STYLES[st].activeBtn : 'text-slate-500 hover:text-slate-800'}">
+                        ${st}
+                      </button>
+                    `).join('')}
+                  </div>
+
+                  <!-- 준비현황 공유 버튼 -->
+                  <button type="button" onclick="openDetailModal('${task.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-50 hover:bg-brand-100 text-brand-700 transition cursor-pointer" title="준비현황 작성 및 상세보기">
+                    <i data-lucide="file-edit" class="w-3.5 h-3.5"></i>
+                    <span>현황공유</span>
+                  </button>
+
+                  <!-- 구글 캘린더 등록 버튼 -->
+                  <button type="button" onclick="exportToGoogleCalendar('${task.id}')" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white border border-slate-200 hover:bg-emerald-50 hover:text-emerald-700 hover:border-emerald-200 text-slate-700 transition cursor-pointer" title="구글 캘린더 일정으로 바로 보내기">
+                    <i data-lucide="calendar-plus" class="w-3.5 h-3.5 text-emerald-600"></i>
+                    <span class="hidden sm:inline">구글캘린더</span>
+                  </button>
+                </div>
+              </div>
+
+            </div>
+          </article>
+        `;
+      }).join('');
+    }
+
+    // =========================================================
+    // 월간 캘린더 보기 렌더링
+    // =========================================================
+    function renderMonthlyCalendar(filteredTasks) {
+      const year = calendarCursor.getFullYear();
+      const month = calendarCursor.getMonth();
+      document.getElementById('calendar-month-label').textContent = `${year}년 ${month + 1}월`;
+
+      const firstDay = new Date(year, month, 1).getDay();
+      const daysInMonth = new Date(year, month + 1, 0).getDate();
+      const todayIso = formatDateISO(new Date());
+
+      const grid = document.getElementById('calendar-grid');
+      let cells = '';
+
+      // 앞쪽 빈 칸
+      for (let i = 0; i < firstDay; i++) {
+        cells += `<div class="min-h-[84px] sm:min-h-[104px] bg-slate-50/60 rounded-xl border border-slate-100 p-1.5"></div>`;
+      }
+
+      // 날짜 셀
+      for (let day = 1; day <= daysInMonth; day++) {
+        const currentIso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+        const isToday = currentIso === todayIso;
+
+        // 해당 날짜가 시작일~마감일 사이에 걸치는 업무 찾기
+        const dayTasks = filteredTasks.filter(t => t.startDate <= currentIso && currentIso <= t.endDate);
+
+        const taskBadges = dayTasks.slice(0, 3).map(t => {
+          const catMeta = CATEGORIES[t.category] || CATEGORIES['봉사회장단 업무'];
+          const colorCls = t.status === '완료'
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+            : t.status === '준비'
+              ? 'bg-amber-100 text-amber-800 border-amber-200'
+              : 'bg-sky-100 text-sky-800 border-sky-200';
+          return `
+            <button onclick="openDetailModal('${t.id}')" class="w-full text-left truncate px-1.5 py-0.5 rounded text-[10px] sm:text-[11px] font-medium border ${colorCls} ${catMeta.calBar} hover:opacity-80 cursor-pointer block" title="[${catMeta.shortLabel}] ${escapeHtml(t.title)} (${t.assignees.join(', ')})">
+              [${catMeta.shortLabel}] ${escapeHtml(t.title)}
+            </button>
+          `;
+        }).join('');
+
+        const extraCount = dayTasks.length > 3 ? `<div class="text-[10px] text-slate-400 pl-1">+${dayTasks.length - 3}건 더보기</div>` : '';
+
+        cells += `
+          <div class="min-h-[84px] sm:min-h-[104px] bg-white rounded-xl border ${isToday ? 'border-brand-500 ring-1 ring-brand-500' : 'border-slate-200'} p-1.5 flex flex-col gap-1">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold ${isToday ? 'w-5 h-5 rounded-full bg-brand-600 text-white flex items-center justify-center' : 'text-slate-700'}">${day}</span>
+            </div>
+            <div class="space-y-1 overflow-hidden">
+              ${taskBadges}
+              ${extraCount}
+            </div>
+          </div>
+        `;
+      }
+
+      grid.innerHTML = cells;
+    }
+
+    function changeCalendarMonth(delta) {
+      calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() + delta, 1);
+      renderWorkspace();
+    }
+
+    function goToTodayMonth() {
+      calendarCursor = new Date();
+      renderWorkspace();
+    }
+
+    // =========================================================
+    // 구글 캘린더 임베드 뷰 및 일정 내보내기 연동
+    // =========================================================
+    function renderGoogleEmbedView() {
+      const wrapper = document.getElementById('google-embed-wrapper');
+      if (settings.gcalEmbedUrl && settings.gcalEmbedUrl.trim() !== '') {
+        let srcUrl = settings.gcalEmbedUrl.trim();
+        // 사용자가 iframe 태그 전체를 붙여넣은 경우 src 속성만 추출
+        if (srcUrl.includes('<iframe')) {
+          const match = srcUrl.match(/src=["']([^"']+)["']/);
+          if (match && match[1]) srcUrl = match[1];
+        }
+        wrapper.innerHTML = `<iframe src="${escapeHtml(srcUrl)}" style="border: 0" width="100%" height="600" frameborder="0" scrolling="no"></iframe>`;
+      } else {
+        wrapper.innerHTML = `
+          <div class="max-w-md text-center p-8 space-y-3">
+            <div class="w-12 h-12 rounded-2xl bg-brand-100 text-brand-600 flex items-center justify-center mx-auto">
+              <i data-lucide="calendar-search" class="w-6 h-6"></i>
+            </div>
+            <h4 class="text-base font-bold text-slate-800">공유 구글 캘린더가 아직 연결되지 않았습니다</h4>
+            <p class="text-xs text-slate-500 leading-relaxed">
+              봉사회장단 공용 구글 캘린더의 <b>삽입(Embed) URL</b>을 등록하면 이 화면에서 팀 캘린더를 바로 확인할 수 있습니다.<br/>
+              (연결 전에도 각 업무의 <b>'구글캘린더'</b> 버튼을 누르면 개인/공유 구글 캘린더로 일정이 즉시 전송됩니다.)
+            </p>
+            <button onclick="openSettingsModal()" class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-semibold bg-brand-600 hover:bg-brand-700 text-white cursor-pointer">
+              <i data-lucide="settings" class="w-3.5 h-3.5"></i>
+              <span>구글 캘린더 주소 입력하기</span>
+            </button>
+          </div>
+        `;
+      }
+    }
+
+    // 개별 업무를 구글 캘린더 이벤트 등록 페이지로 새 창 열기
+    function exportToGoogleCalendar(taskId) {
+      const task = tasks.find(t => t.id === taskId);
+      if (!task) return;
+
+      const catMeta = CATEGORIES[task.category] || CATEGORIES['봉사회장단 업무'];
+
+      // Google Calendar 종일 일정 형식은 YYYYMMDD / 종료일은 다음날(+1일)이어야 정확히 마감일까지 표시됨
+      const startCompact = task.startDate.replace(/-/g, '');
+      const endObj = new Date(task.endDate + 'T00:00:00');
+      endObj.setDate(endObj.getDate() + 1);
+      const endCompact = formatDateISO(endObj).replace(/-/g, '');
+
+      const eventTitle = `[${catMeta.shortLabel}] ${task.title} (${task.status})`;
+      const logsSummary = (task.logs || [])
+        .map(l => `- [${l.author}] ${l.text} (${l.createdAt})`)
+        .join('\n');
+
+      const details = [
+        `■ 업무 분류: ${task.category}`,
+        `■ 기간: ${formatPeriodRange(task.startDate, task.endDate)}`,
+        `■ 진행상태: ${task.status}`,
+        `■ 담당자: ${task.assignees.join(', ')}`,
+        ``,
+        `[준비현황 공유 내역]`,
+        logsSummary || '등록된 상세 메모 없음'
+      ].join('\n');
+
+      const gcalUrl = new URL('https://calendar.google.com/calendar/render');
+      gcalUrl.searchParams.set('action', 'TEMPLATE');
+      gcalUrl.searchParams.set('text', eventTitle);
+      gcalUrl.searchParams.set('dates', `${startCompact}/${endCompact}`);
+      gcalUrl.searchParams.set('details', details);
+
+      window.open(gcalUrl.toString(), '_blank', 'noopener,noreferrer');
+      showToast(`[${catMeta.shortLabel}] 구글 캘린더 일정 등록 창을 열었습니다.`);
+    }
+
+    // =========================================================
+    // 빠른 업무 등록 및 모달 등록/수정 핸들러
+    // =========================================================
+    function handleQuickSubmit(e) {
+      e.preventDefault();
+      const category = document.querySelector('input[name="quick-category"]:checked').value;
+      const startDate = document.getElementById('quick-start').value;
+      const endDate = document.getElementById('quick-end').value;
+      const title = document.getElementById('quick-title').value.trim();
+      const status = document.querySelector('input[name="quick-status"]:checked').value;
+      const assignees = Array.from(document.querySelectorAll('input[name="quick-assignee"]:checked')).map(el => el.value);
+      const note = document.getElementById('quick-note').value.trim();
+
+      if (startDate > endDate) {
+        showToast('마감일은 시작일보다 빠를 수 없습니다.', 'error');
+        return;
+      }
+      if (assignees.length === 0) {
+        showToast('담당자 7명 중 최소 1명을 선택해주세요.', 'error');
+        return;
+      }
+
+      const newTask = {
+        id: 'task-' + Date.now(),
+        category,
+        startDate,
+        endDate,
+        title,
+        status,
+        assignees,
+        logs: note ? [{
+          id: 'log-' + Date.now(),
+          author: assignees[0],
+          text: note,
+          createdAt: getNowTimestamp()
+        }] : []
+      };
+
+      tasks.unshift(newTask);
+      saveTasksToStorage();
+
+      // 폼 초기화
+      document.getElementById('quick-title').value = '';
+      document.getElementById('quick-note').value = '';
+      document.querySelectorAll('input[name="quick-assignee"]').forEach(cb => cb.checked = false);
+
+      renderWorkspace();
+      showToast(`[${CATEGORIES[category].shortLabel}] '${title}' 업무가 등록되었습니다.`);
+    }
+
+    // =========================================================
+    // 빠른 업무 등록 및 모달 등록/수정 핸들러
+    // =========================================================
+    function handleQuickSubmit(e) {
+      e.preventDefault();
+      const startDate = document.getElementById('quick-start').value;
+      const endDate = document.getElementById('quick-end').value;
+      const title = document.getElementById('quick-title').value.trim();
+      const status = document.querySelector('input[name="quick-status"]:checked').value;
+      const assignees = Array.from(document.querySelectorAll('input[name="quick-assignee"]:checked')).map(el => el.value);
+      const note = document.getElementById('quick-note').value.trim();
+
+      if (startDate > endDate) {
+        showToast('마감일은 시작일보다 빠를 수 없습니다.', 'error');
+        return;
+      }
+      if (assignees.length === 0) {
+        showToast('담당자 7명 중 최소 1명을 선택해주세요.', 'error');
+        return;
+      }
+
+      const newTask = {
+        id: 'task-' + Date.now(),
+        startDate,
+        endDate,
+        title,
+        status,
+        assignees,
+        logs: note ? [{
+          id: 'log-' + Date.now(),
+          author: assignees[0],
+          text: note,
+          createdAt: getNowTimestamp()
+        }] : []
+      };
+
+      tasks.unshift(newTask);
+      saveTasksToStorage();
+
+      // 폼 초기화
+      document.getElementById('quick-title').value = '';
+      document.getElementById('quick-note').value = '';
+      document.querySelectorAll('input[name="quick-assignee"]').forEach(cb => cb.checked = false);
+
+      renderWorkspace();
+      showToast(`'${title}' 업무가 등록되었습니다.`);
+    }
+
+    function toggleQuickForm() {
+      const form = document.getElementById('quick-task-form');
+      const btn = document.getElementById('toggle-quick-btn');
+      const isHidden = form.classList.toggle('hidden');
+      btn.innerHTML = isHidden
+        ? `<span>펼치기</span><i data-lucide="chevron-down" class="w-3.5 h-3.5"></i>`
+        : `<span>접기</span><i data-lucide="chevron-up" class="w-3.5 h-3.5"></i>`;
+      lucide.createIcons();
+    }
+
+    // 업무 등록/수정 모달 열기
+    function openTaskModal(taskToEdit = null) {
+      const modal = document.getElementById('task-form-modal');
+      const formTitle = document.getElementById('modal-form-title');
+      const editIdInput = document.getElementById('edit-task-id');
+      const noteGroup = document.getElementById('modal-initial-note-group');
+
+      document.querySelectorAll('input[name="modal-assignee"]').forEach(cb => cb.checked = false);
+
+      if (taskToEdit) {
+        formTitle.textContent = '업무 분류 · 일정 · 담당자 수정';
+        editIdInput.value = taskToEdit.id;
+        const catVal = taskToEdit.category || '봉사회장단 업무';
+        const catRadio = document.querySelector(`input[name="modal-category"][value="${catVal}"]`);
+        if (catRadio) catRadio.checked = true;
+
+        document.getElementById('modal-title').value = taskToEdit.title;
+        document.getElementById('modal-start').value = taskToEdit.startDate;
+        document.getElementById('modal-end').value = taskToEdit.endDate;
+        document.querySelector(`input[name="modal-status"][value="${taskToEdit.status}"]`).checked = true;
+        taskToEdit.assignees.forEach(person => {
+          const cb = document.querySelector(`input[name="modal-assignee"][value="${person}"]`);
+          if (cb) cb.checked = true;
+        });
+        noteGroup.classList.add('hidden');
+      } else {
+        formTitle.textContent = '새 업무 등록';
+        editIdInput.value = '';
+        // 현재 보고 있는 탭이 특정 카테고리면 기본 선택값으로 자동 지정
+        const defaultCat = filterCategory !== 'ALL' ? filterCategory : '전도인실 업무';
+        const catRadio = document.querySelector(`input[name="modal-category"][value="${defaultCat}"]`);
+        if (catRadio) catRadio.checked = true;
+
+        document.getElementById('modal-title').value = '';
+        const today = new Date();
+        const nextWeek = new Date();
+        nextWeek.setDate(today.getDate() + 14);
+        document.getElementById('modal-start').value = formatDateISO(today);
+        document.getElementById('modal-end').value = formatDateISO(nextWeek);
+        document.querySelector(`input[name="modal-status"][value="시작"]`).checked = true;
+        document.getElementById('modal-note').value = '';
+        noteGroup.classList.remove('hidden');
+      }
+
+      modal.classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeTaskModal() {
+      document.getElementById('task-form-modal').classList.add('hidden');
+    }
+
+    function handleModalTaskSubmit(e) {
+      e.preventDefault();
+      const editId = document.getElementById('edit-task-id').value;
+      const category = document.querySelector('input[name="modal-category"]:checked').value;
+      const title = document.getElementById('modal-title').value.trim();
+      const startDate = document.getElementById('modal-start').value;
+      const endDate = document.getElementById('modal-end').value;
+      const status = document.querySelector('input[name="modal-status"]:checked').value;
+      const assignees = Array.from(document.querySelectorAll('input[name="modal-assignee"]:checked')).map(el => el.value);
+      const note = document.getElementById('modal-note').value.trim();
+
+      if (startDate > endDate) {
+        showToast('마감 기간은 시작 기간 이후여야 합니다.', 'error');
+        return;
+      }
+      if (assignees.length === 0) {
+        showToast('담당자 7명 중 최소 1명을 선택해주세요.', 'error');
+        return;
+      }
+
+      if (editId) {
+        const idx = tasks.findIndex(t => t.id === editId);
+        if (idx !== -1) {
+          tasks[idx] = {
+            ...tasks[idx],
+            category,
+            title,
+            startDate,
+            endDate,
+            status,
+            assignees
+          };
+          showToast('업무 정보가 수정되었습니다.');
+        }
+      } else {
+        tasks.unshift({
+          id: 'task-' + Date.now(),
+          category,
+          title,
+          startDate,
+          endDate,
+          status,
+          assignees,
+          logs: note ? [{
+            id: 'log-' + Date.now(),
+            author: assignees[0],
+            text: note,
+            createdAt: getNowTimestamp()
+          }] : []
+        });
+        showToast(`[${CATEGORIES[category].shortLabel}] 새 업무가 등록되었습니다.`);
+      }
+
+      saveTasksToStorage();
+      closeTaskModal();
+      renderWorkspace();
+    }
+
+    // =========================================================
+    // 상태 원클릭 변경 & 상세 보기 모달 (준비현황 공유)
+    // =========================================================
+    function quickChangeStatus(taskId, newStatus) {
+      const task = tasks.find(t => t.id === taskId);
+      if (!task || task.status === newStatus) return;
+      task.status = newStatus;
+      saveTasksToStorage();
+      renderWorkspace();
+      showToast(`진행상태가 '${newStatus}'(으)로 변경되었습니다.`);
+    }
+
+    function openDetailModal(taskId) {
+      const task = tasks.find(t => t.id === taskId);
+      if (!task) return;
+      activeDetailTaskId = taskId;
+
+      const catMeta = CATEGORIES[task.category] || CATEGORIES['봉사회장단 업무'];
+      const catBadge = document.getElementById('detail-category-badge');
+      catBadge.textContent = catMeta.shortLabel;
+      catBadge.className = `px-2.5 py-0.5 rounded-md text-xs font-bold border ${catMeta.badge}`;
+
+      const stStyle = STATUS_STYLES[task.status] || STATUS_STYLES['시작'];
+      const badge = document.getElementById('detail-status-badge');
+      badge.textContent = task.status;
+      badge.className = `px-2.5 py-0.5 rounded-full text-xs font-bold border ${stStyle.badge}`;
+
+      document.getElementById('detail-period-text').textContent = `기간 : ${formatPeriodRange(task.startDate, task.endDate)}`;
+
+      const dday = getDDayBadgeInfo(task.endDate, task.status);
+      const ddayBadge = document.getElementById('detail-dday-badge');
+      ddayBadge.textContent = dday.text;
+      ddayBadge.className = `px-2 py-0.5 rounded-md text-[11px] font-bold border ${dday.cls}`;
+
+      document.getElementById('detail-title').textContent = task.title;
+
+      // 담당자 칩 렌더링
+      document.getElementById('detail-assignees').innerHTML = task.assignees.map(p => {
+        const cls = MEMBER_COLORS[p] || 'bg-slate-100 text-slate-700';
+        return `<span class="px-2.5 py-0.5 rounded-md text-xs font-semibold border ${cls}">${p}</span>`;
+      }).join('');
+
+      // 작성자 기본값을 첫 번째 담당자로 세팅
+      if (task.assignees.length > 0) {
+        document.getElementById('log-author-select').value = task.assignees[0];
+      }
+
+      // 상세 모달 내 진행단계 버튼 하이라이트
+      ['시작', '준비', '완료'].forEach(st => {
+        const btn = document.getElementById(`detail-btn-${st}`);
+        if (task.status === st) {
+          btn.className = `py-1.5 rounded-lg text-xs font-bold border transition cursor-pointer ${STATUS_STYLES[st].activeBtn}`;
+        } else {
+          btn.className = `py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-slate-100 transition cursor-pointer`;
+        }
+      });
+
+      renderDetailLogs(task);
+      document.getElementById('detail-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function renderDetailLogs(task) {
+      const listEl = document.getElementById('detail-logs-list');
+      if (!task.logs || task.logs.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-6 text-xs text-slate-400 bg-slate-50 rounded-xl border border-dashed border-slate-200">아직 기록된 준비현황이 없습니다. 아래에서 첫 진행상황을 남겨보세요.</div>`;
+        return;
+      }
+
+      listEl.innerHTML = task.logs.map(log => {
+        const authorBadge = MEMBER_COLORS[log.author] || 'bg-slate-100 text-slate-700';
+        return `
+          <div class="bg-slate-50 rounded-xl p-3 border border-slate-200/70 space-y-1">
+            <div class="flex items-center justify-between">
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold border ${authorBadge}">${log.author}</span>
+              <span class="text-[11px] text-slate-400">${log.createdAt}</span>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-800 leading-relaxed pt-0.5">${escapeHtml(log.text)}</p>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function handleAddProgressLog(e) {
+      e.preventDefault();
+      if (!activeDetailTaskId) return;
+      const task = tasks.find(t => t.id === activeDetailTaskId);
+      if (!task) return;
+
+      const author = document.getElementById('log-author-select').value;
+      const input = document.getElementById('log-content-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      if (!task.logs) task.logs = [];
+      task.logs.push({
+        id: 'log-' + Date.now(),
+        author,
+        text,
+        createdAt: getNowTimestamp()
+      });
+
+      input.value = '';
+      saveTasksToStorage();
+      renderDetailLogs(task);
+      renderWorkspace();
+      showToast('준비현황이 공유 기록에 추가되었습니다.');
+    }
+
+    function changeDetailStatus(newStatus) {
+      if (!activeDetailTaskId) return;
+      quickChangeStatus(activeDetailTaskId, newStatus);
+      openDetailModal(activeDetailTaskId);
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detail-modal').classList.add('hidden');
+      activeDetailTaskId = null;
+    }
+
+    function openEditFromDetail() {
+      const task = tasks.find(t => t.id === activeDetailTaskId);
+      if (!task) return;
+      closeDetailModal();
+      openTaskModal(task);
+    }
+
+    function deleteCurrentDetailTask() {
+      if (!activeDetailTaskId) return;
+      tasks = tasks.filter(t => t.id !== activeDetailTaskId);
+      saveTasksToStorage();
+      closeDetailModal();
+      renderWorkspace();
+      showToast('업무가 삭제되었습니다.');
+    }
+
+    function exportCurrentDetailToGoogleCalendar() {
+      if (activeDetailTaskId) {
+        exportToGoogleCalendar(activeDetailTaskId);
+      }
+    }
+
+    // =========================================================
+    // 카카오톡 단체방 붙여넣기용 텍스트 복사 기능 (현재 선택된 카테고리 기준)
+    // =========================================================
+    function copyAllStatusForKakao() {
+      const targetTasks = tasks
+        .filter(t => filterCategory === 'ALL' || t.category === filterCategory)
+        .sort((a, b) => a.startDate.localeCompare(b.startDate));
+
+      if (targetTasks.length === 0) {
+        showToast('현재 카테고리에 공유할 업무 내역이 없습니다.', 'error');
+        return;
+      }
+
+      const headerTitle = filterCategory === 'ALL'
+        ? '전도인실 · 봉사회장단 전체 업무 진행현황'
+        : `${filterCategory} 진행현황`;
+
+      const lines = [
+        `📋 [${headerTitle}]`,
+        `기준일: ${formatShortDate(formatDateISO(new Date()))}`,
+        `────────────────────`
+      ];
+
+      if (filterCategory === 'ALL') {
+        ['전도인실 업무', '봉사회장단 업무'].forEach(catName => {
+          const catList = targetTasks.filter(t => t.category === catName);
+          if (catList.length > 0) {
+            lines.push(`\n▶ [${catName}] (${catList.length}건)`);
+            catList.forEach((t, i) => {
+              const period = formatPeriodRange(t.startDate, t.endDate);
+              const latest = t.logs && t.logs.length > 0 ? t.logs[t.logs.length - 1] : null;
+              lines.push(`${i + 1}. 기간 : ${period} | ${t.title} | ${t.status} | 담당자 : ${t.assignees.join(', ')}`);
+              if (latest) {
+                lines.push(`   └ 최근현황(${latest.author}): ${latest.text}`);
+              }
+            });
+          }
+        });
+      } else {
+        targetTasks.forEach((t, i) => {
+          const period = formatPeriodRange(t.startDate, t.endDate);
+          const latest = t.logs && t.logs.length > 0 ? t.logs[t.logs.length - 1] : null;
+          lines.push(`${i + 1}. 기간 : ${period} | ${t.title} | ${t.status} | 담당자 : ${t.assignees.join(', ')}`);
+          if (latest) {
+            lines.push(`   └ 최근현황(${latest.author}): ${latest.text}`);
+          }
+        });
+      }
+
+      copyTextToClipboard(lines.join('\n'), `[${headerTitle}] 내용이 복사되었습니다. 카카오톡에 붙여넣으세요!`);
+    }
+
+    function copySingleTaskShare() {
+      const task = tasks.find(t => t.id === activeDetailTaskId);
+      if (!task) return;
+
+      const catMeta = CATEGORIES[task.category] || CATEGORIES['봉사회장단 업무'];
+      const period = formatPeriodRange(task.startDate, task.endDate);
+      const logsText = (task.logs || [])
+        .map(l => ` - [${l.author}] ${l.text} (${l.createdAt})`)
+        .join('\n');
+
+      const summary = [
+        `📌 [${catMeta.shortLabel} 업무 공유]`,
+        `기간 : ${period} ${task.title} , ${task.status} , 담당자 : ${task.assignees.join(', ')}`,
+        logsText ? `\n[준비현황]\n${logsText}` : ''
+      ].join('\n');
+
+      copyTextToClipboard(summary, '해당 업무 현황이 클립보드에 복사되었습니다.');
+    }
+
+    function copyTextToClipboard(text, successMsg) {
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      textarea.style.position = 'fixed';
+      textarea.style.opacity = '0';
+      document.body.appendChild(textarea);
+      textarea.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (err) {
+        showToast('복사에 실패했습니다.', 'error');
+      }
+      document.body.removeChild(textarea);
+    }
+
+    // =========================================================
+    // 필터 & 보기 전환 & 백업·연동 설정 모달
+    // =========================================================
+    function setCategoryFilter(category) {
+      filterCategory = category;
+      // 빠른 등록 폼의 기본 카테고리도 선택된 탭에 맞춰 동기화
+      if (category !== 'ALL') {
+        const quickRadio = document.querySelector(`input[name="quick-category"][value="${category}"]`);
+        if (quickRadio) quickRadio.checked = true;
+      }
+      renderWorkspace();
+    }
+
+    function setStatusFilter(status) {
+      filterStatus = status;
+      renderWorkspace();
+    }
+
+    function setAssigneeFilter(person) {
+      filterAssignee = person;
+      renderAssigneeFilterBar();
+      renderWorkspace();
+    }
+
+    function resetFilters() {
+      filterCategory = 'ALL';
+      filterStatus = 'ALL';
+      filterAssignee = 'ALL';
+      document.getElementById('search-input').value = '';
+      renderAssigneeFilterBar();
+      renderWorkspace();
+    }
+
+    function switchView(viewName) {
+      currentView = viewName;
+      ['list', 'calendar', 'google'].forEach(v => {
+        const section = document.getElementById(`view-${v}`);
+        const btn = document.getElementById(`view-btn-${v}`);
+        if (v === viewName) {
+          section.classList.remove('hidden');
+          btn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-xs transition cursor-pointer';
+        } else {
+          section.classList.add('hidden');
+          btn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        }
+      });
+      renderWorkspace();
+    }
+
+    function openSettingsModal() {
+      document.getElementById('setting-gcal-url').value = settings.gcalEmbedUrl || '';
+      document.getElementById('setting-gas-url').value = settings.gasApiUrl || '';
+      document.getElementById('settings-modal').classList.remove('hidden');
+      lucide.createIcons();
+    }
+
+    function closeSettingsModal() {
+      document.getElementById('settings-modal').classList.add('hidden');
+    }
+
+    function saveIntegrationSettings(e) {
+      e.preventDefault();
+      settings.gcalEmbedUrl = document.getElementById('setting-gcal-url').value.trim();
+      settings.gasApiUrl = document.getElementById('setting-gas-url').value.trim();
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      closeSettingsModal();
+      renderWorkspace();
+      showToast('구글 캘린더 및 연동 설정이 저장되었습니다.');
+    }
+
+    // JSON 백업 파일 내보내기
+    function exportBackupJson() {
+      try {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          version: '2.0',
+          tasks
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `워크스페이스_백업_${formatDateISO(new Date())}.json`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('전체 업무 데이터 백업 파일(JSON)이 다운로드되었습니다.');
+      } catch (err) {
+        showToast('백업 파일 생성 중 오류가 발생했습니다.', 'error');
+      }
+    }
+
+    // JSON 백업 파일 불러오기 트리거 및 처리
+    function triggerImportJson() {
+      const input = document.getElementById('import-json-input');
+      input.value = '';
+      input.click();
+    }
+
+    function handleImportJson(e) {
+      const file = e.target.files && e.target.files[0];
+      if (!file) return;
+
+      const reader = new FileReader();
+      reader.onload = function(event) {
+        try {
+          const parsed = JSON.parse(event.target.result);
+          const importedTasks = Array.isArray(parsed) ? parsed : parsed.tasks;
+          if (!Array.isArray(importedTasks)) {
+            throw new Error('올바른 백업 데이터 형식이 아닙니다.');
+          }
+          tasks = importedTasks.map(t => ({
+            ...t,
+            category: t.category || '봉사회장단 업무'
+          }));
+          saveTasksToStorage();
+          closeSettingsModal();
+          renderWorkspace();
+          showToast(`총 ${tasks.length}건의 업무 데이터를 복원했습니다.`);
+        } catch (err) {
+          showToast('백업 파일을 읽는 데 실패했습니다. 올바른 JSON 파일인지 확인하세요.', 'error');
+        }
+      };
+      reader.readAsText(file);
+    }
+
+    function resetToSampleData() {
+      tasks = JSON.parse(JSON.stringify(INITIAL_SAMPLE_TASKS));
+      saveTasksToStorage();
+      renderWorkspace();
+      showToast('초기 샘플 데이터로 복원되었습니다.');
+    }
+
+    // XSS 방지용 이스케이프 및 토스트 메시지
+    function escapeHtml(str) {
+      if (!str) return '';
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const bg = type === 'error' ? 'bg-rose-600 text-white' : 'bg-slate-900 text-white';
+      toast.className = `${bg} px-4 py-2.5 rounded-xl shadow-lg text-xs sm:text-sm font-medium flex items-center gap-2 transition-all duration-300 transform translate-y-2 opacity-0`;
+      toast.innerHTML = `<span>${escapeHtml(message)}</span>`;
+      container.appendChild(toast);
+
+      requestAnimationFrame(() => {
+        toast.classList.remove('translate-y-2', 'opacity-0');
+      });
+
+      setTimeout(() => {
+        toast.classList.add('opacity-0', 'translate-y-2');
+        setTimeout(() => toast.remove(), 300);
+      }, 2800);
+    }
+  </script>
+</body>
+</html>
