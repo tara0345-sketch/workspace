@@ -68,6 +68,10 @@
         </div>
 
         <div class="flex items-center gap-2">
+          <a id="sharedDriveRootBtn" href="#" target="_blank" rel="noopener" class="hidden px-2.5 py-1 rounded-lg text-xs font-semibold border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 transition items-center gap-1">
+            <i class="fa-brands fa-google-drive"></i>
+            <span>공용 드라이브</span>
+          </a>
           <button onclick="toggleImportantOnly()" id="importantFilterBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-amber-50 transition flex items-center gap-1">
             <i class="fa-solid fa-star text-amber-400"></i>
             <span>중요만</span>
@@ -105,7 +109,7 @@
     <div class="mb-3 flex items-center justify-between gap-2">
       <div class="relative flex-1 max-w-md">
         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-        <input type="text" id="searchInput" oninput="renderAll()" placeholder="전도인실 업무 내용, 메모, 담당자 검색..." class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:border-teal-500" />
+        <input type="text" id="searchInput" oninput="renderAll()" placeholder="전도인실 업무 내용, 메모, 드라이브 자료명, 담당자 검색..." class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:border-teal-500" />
       </div>
       <div class="text-xs text-slate-500 shrink-0" id="summaryCounter"></div>
     </div>
@@ -118,7 +122,7 @@
             <span class="text-xs font-bold text-slate-700">진행 중인 전도인실 업무</span>
             <span id="activeCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-700">0</span>
           </div>
-          <span id="listGuideText" class="text-[11px] text-slate-400 hidden sm:inline">행 클릭: 상세/수정 · 별표 클릭: 중요 표시 · 상태 클릭: 즉시 전환</span>
+          <span id="listGuideText" class="text-[11px] text-slate-400 hidden sm:inline">행 클릭: 상세/수정 · 드라이브 버튼: 자료 바로 열기 · 상태 클릭: 즉시 전환</span>
         </div>
         <div id="activeTaskList" class="divide-y divide-slate-100"></div>
       </div>
@@ -209,6 +213,22 @@
           <div id="modalAssigneesGrid" class="flex flex-wrap gap-1.5"></div>
         </div>
 
+        <!-- 구글 드라이브 자료 위치 연결 섹션 -->
+        <div class="bg-sky-50/60 border border-sky-200/80 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <label class="text-xs font-bold text-sky-900 flex items-center gap-1.5">
+              <i class="fa-brands fa-google-drive text-sky-600"></i>
+              <span>구글 드라이브 자료 위치 (폴더·문서 바로가기)</span>
+            </label>
+          </div>
+          <div id="driveInputRow" class="flex flex-col sm:flex-row gap-1.5">
+            <input type="text" id="driveLabelInput" placeholder="자료명 (예: 안내문 폴더)" class="sm:w-40 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-sky-500" />
+            <input type="url" id="driveUrlInput" placeholder="https://drive.google.com/..." class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-sky-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addDriveLinkEntry();}" />
+            <button type="button" onclick="addDriveLinkEntry()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-semibold shrink-0 transition">추가</button>
+          </div>
+          <div id="modalDriveLinksList" class="space-y-1"></div>
+        </div>
+
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1">세부 내용 및 준비현황 요약</label>
           <textarea id="inputNotes" rows="3" placeholder="장소, 준비물, 협의 사항 등 세부 내용을 자유롭게 기록하세요." class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-teal-500"></textarea>
@@ -246,14 +266,17 @@
   <div id="settingsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-center justify-center p-3 sm:p-4">
     <div class="bg-white rounded-2xl shadow-xl max-w-lg w-full overflow-hidden">
       <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-        <h3 class="text-base font-bold text-slate-900">전도인실 실시간 시트 연동 설정</h3>
+        <h3 class="text-base font-bold text-slate-900">전도인실 실시간 시트 · 드라이브 설정</h3>
         <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 p-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <div class="p-5 space-y-4 text-xs sm:text-sm">
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script 웹 앱 URL (봉사회장단과 동일한 URL 입력)</label>
           <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-teal-500" />
-          <p class="text-[11px] text-slate-500 mt-1">봉사회장단 워크스페이스와 같은 URL을 넣으면 '전도인실' 업무만 자동으로 실시간 동기화됩니다.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">전도인실 공용 구글 드라이브 폴더 URL (선택)</label>
+          <input type="url" id="sharedDriveRootInput" placeholder="https://drive.google.com/drive/folders/..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-sky-500" />
         </div>
         <div>
           <label class="block text-xs font-bold text-slate-700 mb-1">공유 구글 캘린더 삽입(Embed) URL (선택)</label>
@@ -273,21 +296,22 @@
   <script>
     // ★ 봉사회장단 index.html과 똑같은 Apps Script 웹 앱 URL을 입력하세요.
     const DEFAULT_GAS_URL = '';
+    // ★ 전도인실 공용 구글 드라이브 폴더 링크가 있다면 여기에 넣으세요.
+    const DEFAULT_SHARED_DRIVE_URL = '';
 
     // ★ true로 바꾸면 전도인실 화면에서는 조회만 가능하고 수정/삭제/등록 버튼이 숨겨집니다.
     const READ_ONLY_MODE = false;
 
-    // 실시간 자동 동기화 주기 (밀리초 단위: 15000 = 15초마다 자동 최신화)
     const AUTO_SYNC_INTERVAL_MS = 15000;
-
     const FIXED_CATEGORY = '전도인실';
     const MEMBERS = ['태성호', '김송규', '최광균', '한준희', '강덕원', '김선도', '최덕용'];
-    const STORAGE_KEY = 'evangelism_workspace_cache_v1';
-    const SETTINGS_KEY = 'evangelism_workspace_settings_v1';
+    const STORAGE_KEY = 'evangelism_workspace_cache_v2';
+    const SETTINGS_KEY = 'evangelism_workspace_settings_v2';
 
     let tasks = [];
     let settings = {
       gasUrl: DEFAULT_GAS_URL,
+      sharedDriveUrl: DEFAULT_SHARED_DRIVE_URL,
       gcalEmbedUrl: ''
     };
 
@@ -303,6 +327,7 @@
     let modalAssignees = [];
     let modalImportant = false;
     let modalLogs = [];
+    let modalDriveLinks = [];
 
     window.addEventListener('DOMContentLoaded', async () => {
       applyReadOnlyUI();
@@ -329,7 +354,7 @@
     function applyReadOnlyUI() {
       if (!READ_ONLY_MODE) return;
       document.getElementById('newTaskTopBtn').classList.add('hidden');
-      document.getElementById('listGuideText').textContent = '행 클릭 시 세부 내용과 진행 기록을 확인할 수 있습니다 (조회 전용)';
+      document.getElementById('listGuideText').textContent = '행 클릭 시 세부 내용과 드라이브 자료를 확인할 수 있습니다 (조회 전용)';
     }
 
     function startAutoSync() {
@@ -345,10 +370,24 @@
       try {
         const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
         settings.gasUrl = saved.gasUrl || DEFAULT_GAS_URL || '';
+        settings.sharedDriveUrl = saved.sharedDriveUrl || DEFAULT_SHARED_DRIVE_URL || '';
         settings.gcalEmbedUrl = saved.gcalEmbedUrl || '';
       } catch (e) {}
       updateSyncBadge();
       updateEmbeddedCalendar();
+      updateSharedDriveRootButton();
+    }
+
+    function updateSharedDriveRootButton() {
+      const btn = document.getElementById('sharedDriveRootBtn');
+      if (settings.sharedDriveUrl) {
+        btn.href = settings.sharedDriveUrl;
+        btn.classList.remove('hidden');
+        btn.classList.add('inline-flex');
+      } else {
+        btn.classList.add('hidden');
+        btn.classList.remove('inline-flex');
+      }
     }
 
     function loadLocalCache() {
@@ -489,7 +528,8 @@
         if (statusVal === 'ACTIVE' && t.status === '완료') return false;
         if (statusVal !== 'ALL' && statusVal !== 'ACTIVE' && t.status !== statusVal) return false;
         if (searchVal) {
-          const hay = `${t.title} ${t.notes} ${(t.assignees || []).join(' ')}`.toLowerCase();
+          const driveStr = (t.driveLinks || []).map(d => d.label || '').join(' ');
+          const hay = `${t.title} ${t.notes} ${driveStr} ${(t.assignees || []).join(' ')}`.toLowerCase();
           if (!hay.includes(searchVal)) return false;
         }
         return true;
@@ -578,6 +618,24 @@
         const periodText = `${formatShortDate(t.startDate)} - ${formatShortDate(t.endDate)}`;
         const assigneeText = (t.assignees && t.assignees.length > 0) ? t.assignees.join(', ') : '미지정';
         const hasNoteOrLog = (t.notes && t.notes.trim()) || (t.logs && t.logs.length > 0);
+        const links = Array.isArray(t.driveLinks) ? t.driveLinks : [];
+
+        let driveQuickBtn = '';
+        if (links.length === 1) {
+          driveQuickBtn = `
+            <a href="${escapeHtml(links[0].url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="${escapeHtml(links[0].label || '구글 드라이브 자료 열기')}" class="px-2 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-bold flex items-center gap-1 shrink-0 transition">
+              <i class="fa-brands fa-google-drive text-[11px]"></i>
+              <span class="hidden sm:inline max-w-[84px] truncate">${escapeHtml(links[0].label || '자료')}</span>
+            </a>
+          `;
+        } else if (links.length > 1) {
+          driveQuickBtn = `
+            <a href="${escapeHtml(links[0].url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="첫 번째 자료 바로 열기 (총 ${links.length}개 연결됨)" class="px-2 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-bold flex items-center gap-1 shrink-0 transition">
+              <i class="fa-brands fa-google-drive text-[11px]"></i>
+              <span>자료 ${links.length}</span>
+            </a>
+          `;
+        }
 
         const starAction = READ_ONLY_MODE ? '' : `onclick="event.stopPropagation(); toggleTaskImportant('${t.id}')"`;
         const statusAction = READ_ONLY_MODE ? '' : `onclick="event.stopPropagation(); cycleTaskStatus('${t.id}')"`;
@@ -590,7 +648,7 @@
 
             <span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-teal-50 text-teal-700 border border-teal-200 shrink-0">전도인실</span>
 
-            <div class="flex items-center gap-1.5 shrink-0 w-[138px] sm:w-[168px]">
+            <div class="flex items-center gap-1.5 shrink-0 w-[134px] sm:w-[164px]">
               <span class="text-xs font-mono text-slate-500 tracking-tight">${periodText}</span>
               ${ddayInfo}
             </div>
@@ -600,11 +658,13 @@
               ${hasNoteOrLog ? '<i class="fa-regular fa-file-lines text-[11px] text-slate-400 shrink-0" title="세부 메모/기록 있음"></i>' : ''}
             </div>
 
+            ${driveQuickBtn}
+
             <button type="button" ${statusAction} class="px-2 py-0.5 rounded-md border text-[11px] font-bold transition shrink-0 ${statusStyle} ${READ_ONLY_MODE ? 'cursor-default' : ''}">
               ${t.status}
             </button>
 
-            <div class="hidden md:flex items-center justify-end gap-1 w-36 shrink-0 text-xs text-slate-600 truncate" title="${escapeHtml(assigneeText)}">
+            <div class="hidden md:flex items-center justify-end gap-1 w-32 shrink-0 text-xs text-slate-600 truncate" title="${escapeHtml(assigneeText)}">
               <i class="fa-regular fa-user text-[10px] text-slate-400"></i>
               <span class="truncate font-medium">${escapeHtml(assigneeText)}</span>
             </div>
@@ -659,6 +719,8 @@
       const saveBtn = document.getElementById('saveTaskBtn');
 
       document.getElementById('logAuthor').innerHTML = MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
+      document.getElementById('driveLabelInput').value = '';
+      document.getElementById('driveUrlInput').value = '';
 
       if (id) {
         const t = tasks.find(item => item.id === id);
@@ -674,12 +736,14 @@
         modalAssignees = [...(t.assignees || [])];
         modalImportant = Boolean(t.important);
         modalLogs = [...(t.logs || [])];
+        modalDriveLinks = Array.isArray(t.driveLinks) ? t.driveLinks.map(x => ({ ...x })) : [];
 
         deleteBtn.classList.toggle('hidden', READ_ONLY_MODE);
         gcalBtn.classList.remove('hidden');
         logSection.classList.remove('hidden');
         saveBtn.classList.toggle('hidden', READ_ONLY_MODE);
         document.getElementById('logInputRow').classList.toggle('hidden', READ_ONLY_MODE);
+        document.getElementById('driveInputRow').classList.toggle('hidden', READ_ONLY_MODE);
         renderModalLogs();
       } else {
         const todayStr = toDateStr(new Date());
@@ -694,17 +758,20 @@
         modalAssignees = currentMember !== 'ALL' ? [currentMember] : [];
         modalImportant = false;
         modalLogs = [];
+        modalDriveLinks = [];
 
         deleteBtn.classList.add('hidden');
         gcalBtn.classList.add('hidden');
         logSection.classList.add('hidden');
         saveBtn.classList.remove('hidden');
+        document.getElementById('driveInputRow').classList.remove('hidden');
       }
 
       ['inputTitle', 'inputStartDate', 'inputEndDate', 'inputNotes'].forEach(fid => {
         document.getElementById(fid).disabled = READ_ONLY_MODE;
       });
 
+      renderModalDriveLinks();
       refreshModalControls();
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -714,6 +781,51 @@
       const modal = document.getElementById('taskModal');
       modal.classList.add('hidden');
       modal.classList.remove('flex');
+    }
+
+    function addDriveLinkEntry() {
+      if (READ_ONLY_MODE) return;
+      const labelInput = document.getElementById('driveLabelInput');
+      const urlInput = document.getElementById('driveUrlInput');
+      let url = urlInput.value.trim();
+      const label = labelInput.value.trim() || '구글 드라이브 자료';
+
+      if (!url) {
+        alert('구글 드라이브 링크(URL)를 붙여넣어 주세요.');
+        return;
+      }
+      if (!/^https?:\/\//i.test(url)) {
+        url = 'https://' + url;
+      }
+
+      modalDriveLinks.push({ label, url });
+      labelInput.value = '';
+      urlInput.value = '';
+      renderModalDriveLinks();
+    }
+
+    function removeDriveLinkEntry(index) {
+      if (READ_ONLY_MODE) return;
+      modalDriveLinks.splice(index, 1);
+      renderModalDriveLinks();
+    }
+
+    function renderModalDriveLinks() {
+      const box = document.getElementById('modalDriveLinksList');
+      if (modalDriveLinks.length === 0) {
+        box.innerHTML = '<div class="text-[11px] text-slate-400 py-1">연결된 구글 드라이브 자료가 없습니다.</div>';
+        return;
+      }
+      box.innerHTML = modalDriveLinks.map((item, idx) => `
+        <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-sky-200 text-xs">
+          <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="flex items-center gap-1.5 text-sky-700 hover:underline font-semibold truncate">
+            <i class="fa-brands fa-google-drive shrink-0"></i>
+            <span class="truncate">${escapeHtml(item.label)}</span>
+            <i class="fa-solid fa-arrow-up-right-from-square text-[10px] shrink-0"></i>
+          </a>
+          ${READ_ONLY_MODE ? '' : `<button type="button" onclick="removeDriveLinkEntry(${idx})" class="text-slate-400 hover:text-rose-600 px-1 shrink-0"><i class="fa-solid fa-xmark"></i></button>`}
+        </div>
+      `).join('');
     }
 
     function selectModalStatus(st) {
@@ -799,6 +911,11 @@
       const endDate = document.getElementById('inputEndDate').value;
       const notes = document.getElementById('inputNotes').value.trim();
 
+      const pendingUrl = document.getElementById('driveUrlInput').value.trim();
+      if (pendingUrl) {
+        addDriveLinkEntry();
+      }
+
       if (!title) {
         alert('업무 내용을 입력해 주세요.');
         return;
@@ -819,7 +936,8 @@
         assignees: modalAssignees,
         notes,
         logs: modalLogs,
-        important: modalImportant
+        important: modalImportant,
+        driveLinks: modalDriveLinks
       };
 
       if (editId) {
@@ -857,8 +975,12 @@
       const [y, m, d] = endRaw.split('-').map(Number);
       const nextDay = toDateStr(new Date(y, m - 1, d + 1)).replace(/-/g, '');
 
+      const driveText = modalDriveLinks.length
+        ? '\n\n[구글 드라이브 자료]\n' + modalDriveLinks.map(l => `- ${l.label}: ${l.url}`).join('\n')
+        : '';
+
       const eventTitle = encodeURIComponent(`[전도인실] ${title}`);
-      const details = encodeURIComponent(`상태: ${modalStatus}\n담당자: ${modalAssignees.join(', ') || '미지정'}\n\n${document.getElementById('inputNotes').value}`);
+      const details = encodeURIComponent(`상태: ${modalStatus}\n담당자: ${modalAssignees.join(', ') || '미지정'}\n\n${document.getElementById('inputNotes').value}${driveText}`);
       const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${eventTitle}&dates=${startDate}/${nextDay}&details=${details}`;
       window.open(url, '_blank');
     }
@@ -873,7 +995,8 @@
       active.forEach(t => {
         const star = t.important ? '⭐ ' : '';
         const assignees = (t.assignees && t.assignees.length) ? t.assignees.join(', ') : '미지정';
-        lines.push(`${star}${formatShortDate(t.startDate)} - ${formatShortDate(t.endDate)} ${t.title} (${t.status} / 담당: ${assignees})`);
+        const driveNote = (t.driveLinks && t.driveLinks.length) ? ` [자료: ${t.driveLinks[0].url}]` : '';
+        lines.push(`${star}${formatShortDate(t.startDate)} - ${formatShortDate(t.endDate)} ${t.title} (${t.status} / 담당: ${assignees})${driveNote}`);
       });
 
       navigator.clipboard.writeText(lines.join('\n')).then(() => {
@@ -935,6 +1058,7 @@
 
     function openSettingsModal() {
       document.getElementById('gasUrlInput').value = settings.gasUrl || '';
+      document.getElementById('sharedDriveRootInput').value = settings.sharedDriveUrl || '';
       document.getElementById('gcalEmbedInput').value = settings.gcalEmbedUrl || '';
       const modal = document.getElementById('settingsModal');
       modal.classList.remove('hidden');
@@ -949,11 +1073,13 @@
 
     async function saveSettings() {
       settings.gasUrl = document.getElementById('gasUrlInput').value.trim();
+      settings.sharedDriveUrl = document.getElementById('sharedDriveRootInput').value.trim();
       settings.gcalEmbedUrl = document.getElementById('gcalEmbedInput').value.trim();
       localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
       closeSettingsModal();
       updateSyncBadge();
       updateEmbeddedCalendar();
+      updateSharedDriveRootButton();
       if (settings.gasUrl) {
         await fetchFromSheet(false);
         startAutoSync();
