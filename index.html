@@ -83,7 +83,6 @@
         </div>
 
         <div class="flex items-center gap-2">
-          <!-- 공용 구글 드라이브 루트 폴더 바로가기 버튼 (설정 시 표시) -->
           <a id="sharedDriveRootBtn" href="#" target="_blank" rel="noopener" class="hidden px-2.5 py-1 rounded-lg text-xs font-semibold border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 transition items-center gap-1">
             <i class="fa-brands fa-google-drive"></i>
             <span>공용 드라이브</span>
@@ -236,18 +235,26 @@
           <div id="modalAssigneesGrid" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <!-- 구글 드라이브 자료 위치 연결 섹션 -->
+        <!-- 구글 드라이브 자료 위치 연결 및 공문 파일 직접 업로드 섹션 -->
         <div class="bg-sky-50/60 border border-sky-200/80 rounded-xl p-3 space-y-2">
           <div class="flex items-center justify-between">
             <label class="text-xs font-bold text-sky-900 flex items-center gap-1.5">
               <i class="fa-brands fa-google-drive text-sky-600"></i>
-              <span>구글 드라이브 자료 위치 연결 (폴더·문서 링크)</span>
+              <span>구글 드라이브 자료 · 공문 이미지/PDF</span>
             </label>
           </div>
           <div class="flex flex-col sm:flex-row gap-1.5">
             <input type="text" id="driveLabelInput" placeholder="자료명 (예: 안내문 폴더)" class="sm:w-40 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-sky-500" />
             <input type="url" id="driveUrlInput" placeholder="https://drive.google.com/..." class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-sky-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addDriveLinkEntry();}" />
             <button type="button" onclick="addDriveLinkEntry()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-semibold shrink-0 transition">추가</button>
+          </div>
+          <div class="pt-1.5 border-t border-sky-200/70 flex flex-wrap items-center justify-between gap-2">
+            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white hover:bg-sky-100/60 text-sky-800 border border-sky-300 rounded-lg text-xs font-semibold cursor-pointer transition">
+              <i class="fa-solid fa-file-arrow-up"></i>
+              <span>공문 이미지·PDF 파일 올리기</span>
+              <input type="file" id="officialFileInput" accept="image/*,application/pdf" onchange="handleOfficialFileUpload(event)" class="hidden" />
+            </label>
+            <span id="uploadProgressText" class="text-[11px] text-sky-700 font-medium">이미지·PDF (최대 10MB 권장)</span>
           </div>
           <div id="modalDriveLinksList" class="space-y-1"></div>
         </div>
@@ -297,7 +304,7 @@
       </div>
       <div class="p-5 space-y-4 text-xs sm:text-sm">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script 웹 앱 URL (실시간 시트 동기화)</label>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script 웹 앱 URL (실시간 시트 동기화 & 파일 업로드)</label>
           <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-indigo-500" />
         </div>
         <div>
@@ -770,7 +777,6 @@
         const hasNoteOrLog = (t.notes && t.notes.trim()) || (t.logs && t.logs.length > 0);
         const links = Array.isArray(t.driveLinks) ? t.driveLinks : [];
 
-        // 구글 드라이브 원클릭 바로가기 버튼 (1개면 바로 열기, 2개 이상이면 첫 번째 열기 + 개수 표시)
         let driveQuickBtn = '';
         if (links.length === 1) {
           driveQuickBtn = `
@@ -860,6 +866,7 @@
       document.getElementById('logAuthor').innerHTML = MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
       document.getElementById('driveLabelInput').value = '';
       document.getElementById('driveUrlInput').value = '';
+      document.getElementById('uploadProgressText').textContent = '이미지·PDF (최대 10MB 권장)';
 
       if (id) {
         const t = tasks.find(item => item.id === id);
@@ -917,7 +924,6 @@
       modal.classList.remove('flex');
     }
 
-    // 구글 드라이브 링크 추가/삭제 UI
     function addDriveLinkEntry() {
       const labelInput = document.getElementById('driveLabelInput');
       const urlInput = document.getElementById('driveUrlInput');
@@ -946,7 +952,7 @@
     function renderModalDriveLinks() {
       const box = document.getElementById('modalDriveLinksList');
       if (modalDriveLinks.length === 0) {
-        box.innerHTML = '<div class="text-[11px] text-slate-400 py-1">연결된 구글 드라이브 자료가 없습니다. (링크를 붙여넣고 추가를 누르세요)</div>';
+        box.innerHTML = '<div class="text-[11px] text-slate-400 py-1">연결된 구글 드라이브 자료나 공문 파일이 없습니다.</div>';
         return;
       }
       box.innerHTML = modalDriveLinks.map((item, idx) => `
@@ -961,6 +967,74 @@
           </button>
         </div>
       `).join('');
+    }
+
+    // 공문 이미지 / PDF 파일을 Google Drive에 업로드 후 링크 연결
+    async function handleOfficialFileUpload(event) {
+      const file = event.target.files && event.target.files[0];
+      event.target.value = '';
+      if (!file) return;
+
+      if (!settings.gasUrl) {
+        alert('공문 파일을 구글 드라이브에 올리려면 먼저 [연동 설정]에서 Apps Script URL을 연결해 주세요.');
+        return;
+      }
+
+      const maxBytes = 10 * 1024 * 1024;
+      if (file.size > maxBytes) {
+        alert('10MB 이하의 공문 이미지 또는 PDF 파일만 업로드해 주세요.');
+        return;
+      }
+
+      const statusEl = document.getElementById('uploadProgressText');
+      statusEl.textContent = `'${file.name}' 드라이브 업로드 중...`;
+      updateSyncBadge('syncing');
+
+      try {
+        const base64Data = await readFileAsBase64(file);
+        const res = await fetch(settings.gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'uploadFile',
+            fileName: file.name,
+            mimeType: file.type || 'application/octet-stream',
+            base64Data
+          })
+        });
+        const data = await res.json();
+        if (data.ok && data.file && data.file.url) {
+          modalDriveLinks.push({
+            label: data.file.label || file.name,
+            url: data.file.url
+          });
+          renderModalDriveLinks();
+          updateSyncBadge('synced');
+          statusEl.textContent = '드라이브 연결 완료 (저장하기를 눌러 확정)';
+          showToast('공문 파일이 구글 드라이브에 업로드되었습니다.');
+        } else {
+          updateSyncBadge('error');
+          statusEl.textContent = '업로드 실패';
+          alert('파일 업로드 오류: ' + (data.error || 'Apps Script 권한 및 배포 버전을 확인해 주세요.'));
+        }
+      } catch (err) {
+        updateSyncBadge('error');
+        statusEl.textContent = '업로드 실패';
+        alert('파일 업로드 중 네트워크 오류가 발생했습니다.');
+      }
+    }
+
+    function readFileAsBase64(file) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => {
+          const result = String(reader.result || '');
+          const commaIdx = result.indexOf(',');
+          resolve(commaIdx > -1 ? result.slice(commaIdx + 1) : result);
+        };
+        reader.onerror = reject;
+        reader.readAsDataURL(file);
+      });
     }
 
     function selectModalCategory(cat) {
@@ -1053,7 +1127,6 @@
       const endDate = document.getElementById('inputEndDate').value;
       const notes = document.getElementById('inputNotes').value.trim();
 
-      // 입력칸에 남아 있는 드라이브 URL이 있다면 자동 반영
       const pendingUrl = document.getElementById('driveUrlInput').value.trim();
       if (pendingUrl) {
         addDriveLinkEntry();
