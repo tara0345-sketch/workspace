@@ -264,13 +264,16 @@
           </div>
           <div class="flex flex-col sm:flex-row gap-1.5">
             <input type="text" id="subtaskTitleInput" placeholder="소업무명 (예: 식사인원모집)" class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addSubtaskEntry();}" />
-            <select id="subtaskAssigneeSelect" class="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500"></select>
             <select id="subtaskStatusSelect" class="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
               <option value="시작">시작</option>
               <option value="준비">준비</option>
               <option value="완료">완료</option>
             </select>
             <button type="button" onclick="addSubtaskEntry()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shrink-0 transition">추가</button>
+          </div>
+          <div class="bg-white/80 rounded-lg p-2 border border-indigo-100">
+            <div class="text-[11px] font-semibold text-indigo-800 mb-1">소업무 담당자 선택 (복수 선택 가능)</div>
+            <div id="subtaskDraftAssigneesGrid" class="flex flex-wrap gap-1"></div>
           </div>
           <div id="modalSubtasksList" class="space-y-1.5"></div>
         </div>
@@ -419,6 +422,8 @@
     let modalLogs = [];
     let modalDriveLinks = [];
     let modalSubtasks = [];
+    let subtaskDraftAssignees = [];
+    let openSubtaskPickerIdx = -1;
 
     window.addEventListener('DOMContentLoaded', async () => {
       initRequesterModalSelect();
@@ -473,6 +478,17 @@
     function normalizeSubtaskStatus(st) {
       if (st && SUBTASK_STATUSES.includes(st.status)) return st.status;
       return st && st.done ? '완료' : '시작';
+    }
+
+    function normalizeSubtaskAssignees(st) {
+      if (!st) return [];
+      if (Array.isArray(st.assignees)) {
+        return st.assignees.map(s => String(s).trim()).filter(Boolean);
+      }
+      if (st.assignee) {
+        return String(st.assignee).split(',').map(s => s.trim()).filter(Boolean);
+      }
+      return [];
     }
 
     function getConductorPoolForCategory(cat) {
@@ -763,7 +779,7 @@
 
     function isMemberAssignedToTask(task, member) {
       if ((task.assignees || []).includes(member)) return true;
-      return (task.subtasks || []).some(st => st.assignee === member);
+      return (task.subtasks || []).some(st => normalizeSubtaskAssignees(st).includes(member));
     }
 
     function setMemberFilter(member) {
@@ -811,7 +827,7 @@
         if (statusVal !== 'ALL' && statusVal !== 'ACTIVE' && t.status !== statusVal) return false;
         if (searchVal) {
           const driveStr = (t.driveLinks || []).map(d => d.label || '').join(' ');
-          const subStr = (t.subtasks || []).map(s => `${s.title} ${s.assignee} ${normalizeSubtaskStatus(s)}`).join(' ');
+          const subStr = (t.subtasks || []).map(s => `${s.title} ${normalizeSubtaskAssignees(s).join(' ')} ${normalizeSubtaskStatus(s)}`).join(' ');
           const hay = `${t.title} ${t.requester || ''} ${t.notes} ${driveStr} ${subStr} ${(t.assignees || []).join(' ')} ${t.category}`.toLowerCase();
           if (!hay.includes(searchVal)) return false;
         }
@@ -941,9 +957,11 @@
 
         const baseAssignees = Array.isArray(t.assignees) ? [...t.assignees] : [];
         subs.forEach(s => {
-          if (s.assignee && !baseAssignees.includes(s.assignee)) {
-            baseAssignees.push(s.assignee);
-          }
+          normalizeSubtaskAssignees(s).forEach(person => {
+            if (person && !baseAssignees.includes(person)) {
+              baseAssignees.push(person);
+            }
+          });
         });
         const assigneeText = baseAssignees.length > 0 ? baseAssignees.join(', ') : '미지정';
 
@@ -1050,6 +1068,8 @@
 
       document.getElementById('subtaskTitleInput').value = '';
       document.getElementById('subtaskStatusSelect').value = '시작';
+      subtaskDraftAssignees = [];
+      openSubtaskPickerIdx = -1;
       document.getElementById('driveLabelInput').value = '';
       document.getElementById('driveUrlInput').value = '';
 
@@ -1070,11 +1090,16 @@
         modalImportant = Boolean(t.important);
         modalLogs = [...(t.logs || [])];
         modalDriveLinks = Array.isArray(t.driveLinks) ? t.driveLinks.map(x => ({ ...x })) : [];
-        modalSubtasks = Array.isArray(t.subtasks) ? t.subtasks.map(x => ({
-          ...x,
-          status: normalizeSubtaskStatus(x),
-          done: normalizeSubtaskStatus(x) === '완료'
-        })) : [];
+        modalSubtasks = Array.isArray(t.subtasks) ? t.subtasks.map(x => {
+          const list = normalizeSubtaskAssignees(x);
+          return {
+            ...x,
+            assignees: list,
+            assignee: list.join(', '),
+            status: normalizeSubtaskStatus(x),
+            done: normalizeSubtaskStatus(x) === '완료'
+          };
+        }) : [];
 
         deleteBtn.classList.remove('hidden');
         gcalBtn.classList.remove('hidden');
@@ -1125,13 +1150,27 @@
         ? '전도인실 전용 드라이브 폴더로 자동 저장'
         : '봉사회장단 전체업무 폴더로 자동 저장';
 
-      const boardSubOpts = BOARD_MEMBERS.map(m => `<option value="${m}" class="bg-blue-50 text-blue-800">${m} (봉사회장단)</option>`).join('');
-      const evangSubOpts = EVANGELISTS.map(m => `<option value="${m}" class="bg-pink-50 text-pink-800">${m} (전도인)</option>`).join('');
-      document.getElementById('subtaskAssigneeSelect').innerHTML =
-        '<option value="">진행자 선택</option>' +
-        `<optgroup label="봉사회장단">${boardSubOpts}</optgroup>` +
-        `<optgroup label="전도인">${evangSubOpts}</optgroup>`;
+      renderSubtaskDraftAssignees();
       document.getElementById('logAuthor').innerHTML = ALL_MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
+    }
+
+    function toggleSubtaskDraftAssignee(name) {
+      if (subtaskDraftAssignees.includes(name)) {
+        subtaskDraftAssignees = subtaskDraftAssignees.filter(m => m !== name);
+      } else {
+        subtaskDraftAssignees.push(name);
+      }
+      renderSubtaskDraftAssignees();
+    }
+
+    function renderSubtaskDraftAssignees() {
+      const grid = document.getElementById('subtaskDraftAssigneesGrid');
+      if (!grid) return;
+      grid.innerHTML = ALL_MEMBERS.map(m => {
+        const active = subtaskDraftAssignees.includes(m);
+        const colorCls = getMemberBadgeClass(m, active);
+        return `<button type="button" onclick="toggleSubtaskDraftAssignee('${m}')" class="px-2 py-0.5 rounded-md text-[11px] font-semibold border transition ${colorCls}">${m}</button>`;
+      }).join('');
     }
 
     function closeTaskModal() {
@@ -1142,10 +1181,9 @@
 
     function addSubtaskEntry() {
       const titleEl = document.getElementById('subtaskTitleInput');
-      const assigneeEl = document.getElementById('subtaskAssigneeSelect');
       const statusEl = document.getElementById('subtaskStatusSelect');
       const title = titleEl.value.trim();
-      const assignee = assigneeEl.value.trim();
+      const assignees = [...subtaskDraftAssignees];
       const status = SUBTASK_STATUSES.includes(statusEl.value) ? statusEl.value : '시작';
 
       if (!title) {
@@ -1156,17 +1194,24 @@
       modalSubtasks.push({
         id: 'st-' + Date.now() + '-' + Math.floor(Math.random() * 1000),
         title,
-        assignee,
+        assignees,
+        assignee: assignees.join(', '),
         status,
         done: status === '완료'
       });
 
-      if (assignee && !modalAssignees.includes(assignee)) {
-        modalAssignees.push(assignee);
-        refreshModalControls();
-      }
+      let addedMain = false;
+      assignees.forEach(person => {
+        if (person && !modalAssignees.includes(person)) {
+          modalAssignees.push(person);
+          addedMain = true;
+        }
+      });
+      if (addedMain) refreshModalControls();
 
       titleEl.value = '';
+      subtaskDraftAssignees = [];
+      renderSubtaskDraftAssignees();
       renderModalSubtasks();
     }
 
@@ -1187,18 +1232,31 @@
       renderModalSubtasks();
     }
 
-    function changeSubtaskAssignee(index, newAssignee) {
+    function toggleExistingSubtaskAssignee(index, memberName) {
       if (!modalSubtasks[index]) return;
-      modalSubtasks[index].assignee = newAssignee;
-      if (newAssignee && !modalAssignees.includes(newAssignee)) {
-        modalAssignees.push(newAssignee);
+      const currentList = normalizeSubtaskAssignees(modalSubtasks[index]);
+      const nextList = currentList.includes(memberName)
+        ? currentList.filter(m => m !== memberName)
+        : [...currentList, memberName];
+      modalSubtasks[index].assignees = nextList;
+      modalSubtasks[index].assignee = nextList.join(', ');
+
+      if (!currentList.includes(memberName) && !modalAssignees.includes(memberName)) {
+        modalAssignees.push(memberName);
         refreshModalControls();
       }
       renderModalSubtasks();
     }
 
+    function toggleSubtaskAssigneePicker(index) {
+      openSubtaskPickerIdx = (openSubtaskPickerIdx === index) ? -1 : index;
+      renderModalSubtasks();
+    }
+
     function removeSubtaskEntry(index) {
       modalSubtasks.splice(index, 1);
+      if (openSubtaskPickerIdx === index) openSubtaskPickerIdx = -1;
+      else if (openSubtaskPickerIdx > index) openSubtaskPickerIdx -= 1;
       renderModalSubtasks();
     }
 
@@ -1215,15 +1273,7 @@
 
       box.innerHTML = modalSubtasks.map((st, idx) => {
         const stVal = normalizeSubtaskStatus(st);
-        const boardSubOpts = BOARD_MEMBERS.map(m =>
-          `<option value="${m}" class="bg-blue-50 text-blue-800" ${st.assignee === m ? 'selected' : ''}>${m}</option>`
-        ).join('');
-        const evangSubOpts = EVANGELISTS.map(m =>
-          `<option value="${m}" class="bg-pink-50 text-pink-800" ${st.assignee === m ? 'selected' : ''}>${m}</option>`
-        ).join('');
-        const assigneeOpts = '<option value="">진행자 미지정</option>' +
-          `<optgroup label="봉사회장단">${boardSubOpts}</optgroup>` +
-          `<optgroup label="전도인">${evangSubOpts}</optgroup>`;
+        const assignedList = normalizeSubtaskAssignees(st);
         const statusOpts = SUBTASK_STATUSES.map(s =>
           `<option value="${s}" ${stVal === s ? 'selected' : ''}>${s}</option>`
         ).join('');
@@ -1232,24 +1282,47 @@
           '준비': 'bg-blue-50 text-blue-700 border-blue-300',
           '완료': 'bg-emerald-50 text-emerald-700 border-emerald-300'
         }[stVal];
-        const assigneeSelectBg = st.assignee
-          ? (isBoardMember(st.assignee) ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-pink-50 text-pink-800 border-pink-200')
-          : 'bg-slate-50 text-slate-600 border-slate-200';
+
+        const assignedBadges = assignedList.length > 0
+          ? assignedList.map(m => {
+              const badgeCls = isBoardMember(m)
+                ? 'bg-blue-50 text-blue-800 border-blue-200'
+                : 'bg-pink-50 text-pink-800 border-pink-200';
+              return `<span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded border text-[11px] font-bold ${badgeCls}">${escapeHtml(m)}</span>`;
+            }).join('')
+          : `<span class="text-[11px] text-slate-400">담당자 미지정</span>`;
+
+        const isPickerOpen = openSubtaskPickerIdx === idx;
+        const pickerPanel = isPickerOpen ? `
+          <div class="mt-1.5 pt-1.5 border-t border-indigo-100 flex flex-wrap gap-1">
+            ${ALL_MEMBERS.map(m => {
+              const active = assignedList.includes(m);
+              const colorCls = getMemberBadgeClass(m, active);
+              return `<button type="button" onclick="toggleExistingSubtaskAssignee(${idx}, '${m}')" class="px-2 py-0.5 rounded text-[11px] font-semibold border transition ${colorCls}">${m}</button>`;
+            }).join('')}
+          </div>
+        ` : '';
 
         return `
-          <div class="flex items-center justify-between gap-1.5 bg-white px-2.5 py-1.5 rounded-lg border border-indigo-200/80 text-xs flex-wrap sm:flex-nowrap">
-            <button type="button" onclick="cycleSubtaskStatus(${idx})" title="클릭하여 소업무 상태 변경(시작→준비→완료)" class="flex items-center gap-1.5 min-w-0 flex-1 text-left">
-              <span class="truncate font-semibold ${stVal === '완료' ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(st.title)}</span>
-            </button>
-            <select onchange="changeSubtaskAssignee(${idx}, this.value)" class="px-2 py-0.5 font-bold rounded border text-[11px] shrink-0 focus:outline-none ${assigneeSelectBg}">
-              ${assigneeOpts}
-            </select>
-            <select onchange="changeSubtaskStatus(${idx}, this.value)" class="px-2 py-0.5 font-bold rounded border text-[11px] shrink-0 focus:outline-none ${stColor}">
-              ${statusOpts}
-            </select>
-            <button type="button" onclick="removeSubtaskEntry(${idx})" class="text-slate-400 hover:text-rose-600 px-1 shrink-0" title="소업무 삭제">
-              <i class="fa-solid fa-xmark"></i>
-            </button>
+          <div class="bg-white px-2.5 py-1.5 rounded-lg border border-indigo-200/80 text-xs">
+            <div class="flex items-center justify-between gap-1.5 flex-wrap sm:flex-nowrap">
+              <button type="button" onclick="cycleSubtaskStatus(${idx})" title="클릭하여 소업무 상태 변경(시작→준비→완료)" class="flex items-center gap-1.5 min-w-0 flex-1 text-left">
+                <span class="truncate font-semibold ${stVal === '완료' ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(st.title)}</span>
+              </button>
+              <div class="flex items-center gap-1 flex-wrap shrink-0">
+                ${assignedBadges}
+                <button type="button" onclick="toggleSubtaskAssigneePicker(${idx})" title="소업무 담당자 복수 선택/변경" class="px-1.5 py-0.5 rounded border border-indigo-200 bg-indigo-50/70 hover:bg-indigo-100 text-indigo-700 text-[10px] font-bold transition">
+                  <i class="fa-solid fa-user-plus"></i>
+                </button>
+              </div>
+              <select onchange="changeSubtaskStatus(${idx}, this.value)" class="px-2 py-0.5 font-bold rounded border text-[11px] shrink-0 focus:outline-none ${stColor}">
+                ${statusOpts}
+              </select>
+              <button type="button" onclick="removeSubtaskEntry(${idx})" class="text-slate-400 hover:text-rose-600 px-1 shrink-0" title="소업무 삭제">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            ${pickerPanel}
           </div>
         `;
       }).join('');
@@ -1554,7 +1627,10 @@
       const nextDay = toDateStr(addDays(parsed, 1)).replace(/-/g, '');
 
       const subText = modalSubtasks.length
-        ? '\n\n[세부 소업무]\n' + modalSubtasks.map(s => `[${normalizeSubtaskStatus(s)}] ${s.title} - ${s.assignee || '미지정'}`).join('\n')
+        ? '\n\n[세부 소업무]\n' + modalSubtasks.map(s => {
+            const who = normalizeSubtaskAssignees(s).join(', ') || '미지정';
+            return `[${normalizeSubtaskStatus(s)}] ${s.title} - ${who}`;
+          }).join('\n')
         : '';
       const driveText = modalDriveLinks.length
         ? '\n\n[구글 드라이브 자료]\n' + modalDriveLinks.map(l => `- ${l.label}: ${l.url}`).join('\n')
@@ -1619,7 +1695,8 @@
         lines.push(`${star}[${t.category}] ${formatShortDate(t.startDate)} - ${formatShortDate(t.endDate)} ${t.title} (${t.status}${reqText} / 진행: ${assignees})`);
         if (Array.isArray(t.subtasks) && t.subtasks.length > 0) {
           t.subtasks.forEach(s => {
-            lines.push(`   [${normalizeSubtaskStatus(s)}] ${s.title} - ${s.assignee || '미지정'}`);
+            const who = normalizeSubtaskAssignees(s).join(', ') || '미지정';
+            lines.push(`   [${normalizeSubtaskStatus(s)}] ${s.title} - ${who}`);
           });
         }
       });
