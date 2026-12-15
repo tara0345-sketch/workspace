@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>전도인실 업무 공유 워크스페이스</title>
+  <title>전도인&amp;봉사회장단 워크스페이스</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
@@ -29,8 +29,8 @@
         <div class="min-w-0">
           <div class="flex items-center gap-1.5">
             <h1 class="text-sm sm:text-lg font-bold tracking-tight text-slate-900 truncate">
-              <span class="sm:hidden">전도인실</span>
-              <span class="hidden sm:inline">전도인실 업무 현황</span>
+              <span class="sm:hidden">전도인&amp;봉사회장단</span>
+              <span class="hidden sm:inline">전도인&amp;봉사회장단 워크스페이스</span>
             </h1>
             <span id="syncStatusBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 shrink-0">
               <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>연결 대기
@@ -120,7 +120,7 @@
     <div class="mb-3 flex items-center justify-between gap-2">
       <div class="relative flex-1 max-w-md">
         <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-        <input type="text" id="searchInput" oninput="renderAll()" placeholder="전도인실 업무, 요청자, 소업무, 진행자, 자료명 검색..." class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:border-teal-500" />
+        <input type="text" id="searchInput" oninput="renderAll()" placeholder="전도인&amp;봉사회장단 업무, 요청자, 소업무, 진행자, 자료명 검색..." class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:border-teal-500" />
       </div>
       <div class="text-xs text-slate-500 shrink-0" id="summaryCounter"></div>
     </div>
@@ -130,7 +130,7 @@
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
         <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
           <div class="flex items-center gap-2">
-            <span class="text-xs font-bold text-slate-700">진행 중인 전도인실 업무</span>
+            <span class="text-xs font-bold text-slate-700">진행 중인 전도인&amp;봉사회장단 업무</span>
             <span id="activeCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-700">0</span>
           </div>
           <span id="listGuideText" class="text-[11px] text-slate-400 hidden sm:inline">행 클릭: 상세/소업무 확인 · 상태 클릭: 즉시 전환</span>
@@ -183,7 +183,7 @@
       <div class="px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-teal-50/60">
         <div class="flex items-center gap-2">
           <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-teal-600 text-white">전도인실</span>
-          <h3 id="modalTitle" class="text-base font-bold text-slate-900">새 전도인실 업무 등록</h3>
+          <h3 id="modalTitle" class="text-base font-bold text-slate-900">새 전도인&amp;봉사회장단 업무 등록</h3>
           <button type="button" onclick="toggleModalImportant()" id="modalImportantBtn" class="px-2 py-0.5 rounded-md text-xs font-semibold border border-slate-200 bg-white text-slate-500 hover:bg-amber-50 transition">
             <i class="fa-regular fa-star mr-1"></i>중요
           </button>
@@ -689,10 +689,10 @@
 
       document.getElementById('activeCountBadge').textContent = activeList.length;
       document.getElementById('completedCountBadge').textContent = completedList.length;
-      document.getElementById('summaryCounter').textContent = `전도인실 진행 ${activeList.length}건 · 완료 ${completedList.length}건`;
+      document.getElementById('summaryCounter').textContent = `전도인&봉사회장단 진행 ${activeList.length}건 · 완료 ${completedList.length}건`;
 
-      renderTaskRows('activeTaskList', activeList, '표시할 전도인실 진행 업무가 없습니다.');
-      renderTaskRows('completedTaskList', completedList, '완료된 전도인실 업무가 없습니다.');
+      renderTaskRows('activeTaskList', activeList, '표시할 전도인&봉사회장단 진행 업무가 없습니다.');
+      renderTaskRows('completedTaskList', completedList, '완료된 전도인&봉사회장단 업무가 없습니다.');
 
       if (currentView === 'CALENDAR') {
         renderCalendar();
@@ -923,7 +923,7 @@
       if (id) {
         const t = tasks.find(item => item.id === id);
         if (!t) return;
-        document.getElementById('modalTitle').textContent = READ_ONLY_MODE ? '전도인실 업무 상세' : '전도인실 업무 상세 및 수정';
+        document.getElementById('modalTitle').textContent = READ_ONLY_MODE ? '전도인&봉사회장단 업무 상세' : '전도인&봉사회장단 업무 상세 및 수정';
         document.getElementById('editTaskId').value = t.id;
         document.getElementById('inputTitle').value = t.title;
         document.getElementById('inputRequester').value = t.requester || '';
@@ -953,7 +953,7 @@
         renderModalLogs();
       } else {
         const todayStr = toDateStr(new Date());
-        document.getElementById('modalTitle').textContent = '새 전도인실 업무 등록';
+        document.getElementById('modalTitle').textContent = '새 전도인&봉사회장단 업무 등록';
         document.getElementById('editTaskId').value = '';
         document.getElementById('inputTitle').value = '';
         document.getElementById('inputRequester').value = currentRequester !== 'ALL' ? currentRequester : '';
@@ -1374,7 +1374,7 @@
       saveLocalCache();
       closeTaskModal();
       renderAll();
-      showToast(editId ? '전도인실 업무가 수정되었습니다.' : '새 전도인실 업무가 등록되었습니다.');
+      showToast(editId ? '전도인&봉사회장단 업무가 수정되었습니다.' : '새 전도인&봉사회장단 업무가 등록되었습니다.');
       await syncTaskToSheet('upsert', { task: taskObj });
     }
 
@@ -1382,7 +1382,7 @@
       if (READ_ONLY_MODE) return;
       const editId = document.getElementById('editTaskId').value;
       if (!editId) return;
-      if (!confirm('이 전도인실 업무를 정말 삭제하시겠습니까?')) return;
+      if (!confirm('이 전도인&봉사회장단 업무를 정말 삭제하시겠습니까?')) return;
 
       tasks = tasks.filter(t => t.id !== editId);
       saveLocalCache();
@@ -1417,7 +1417,7 @@
     function copyKakaoSummary() {
       const active = tasks.filter(t => t.status !== '완료' && t.category === FIXED_CATEGORY);
       const lines = [
-        `📋 [전도인실 업무 진행 현황]`,
+        `📋 [전도인&봉사회장단 업무 진행 현황]`,
         `총 ${active.length}건 진행 중\n`
       ];
 
