@@ -3,10 +3,15 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
   <title>전도인&amp;봉사회장단 워크스페이스</title>
-  <link id="dynamicManifest" rel="manifest" href="./manifest-evangelism.json?v=2" />
-  <link rel="icon" type="image/png" href="./icon-evangelism.png?v=2" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icon-evangelism.png?v=2" />
+  <link id="dynamicManifest" rel="manifest" href="./manifest-evangelism.json" />
+  <link rel="icon" type="image/png" href="./icon-evangelism.png" />
+  <link rel="apple-touch-icon" href="./icon-evangelism.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./icon-evangelism.png" />
+  <link rel="apple-touch-icon-precomposed" href="./icon-evangelism.png" />
   <meta name="theme-color" content="#be185d" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="default" />
@@ -115,7 +120,7 @@
       </div>
     </div>
 
-    <!-- 요청자 원클릭 필터 버튼 바 (13인 전체: 봉사회장단 연한 파란색 / 전도인 연한 분홍색) -->
+    <!-- 요청자 원클릭 필터 버튼 바 (13인 전체: 전도인 연한 분홍색 / 봉사회장단 연한 파란색) -->
     <div class="bg-amber-50/40 border-t border-slate-100">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         <span class="text-[11px] font-bold text-amber-800 mr-1 shrink-0"><i class="fa-solid fa-paper-plane mr-1"></i>요청자:</span>
@@ -123,7 +128,7 @@
       </div>
     </div>
 
-    <!-- 진행자 원클릭 필터 버튼 바 (13인 전체: 봉사회장단 연한 파란색 / 전도인 연한 분홍색) -->
+    <!-- 진행자 원클릭 필터 버튼 바 (13인 전체: 전도인 연한 분홍색 / 봉사회장단 연한 파란색) -->
     <div class="bg-white border-t border-slate-100">
       <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
         <span class="text-[11px] font-semibold text-slate-400 mr-1 shrink-0"><i class="fa-solid fa-user-check mr-1"></i>진행자:</span>
@@ -438,10 +443,20 @@
     let isSyncingNow = false;
     let syncTimer = null;
 
+    // 옛날 서비스 워커 캐시 강제 삭제 (아이폰/안드로이드 구형 아이콘 캐시 문제 해결)
     if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
+      navigator.serviceWorker.getRegistrations().then(regs => {
+        for (const reg of regs) {
+          reg.unregister();
+        }
+      }).catch(() => {});
+    }
+    if ('caches' in window) {
+      caches.keys().then(keys => {
+        for (const key of keys) {
+          caches.delete(key);
+        }
+      }).catch(() => {});
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
