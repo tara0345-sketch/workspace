@@ -249,7 +249,7 @@
         </div>
 
         <div>
-          <label id="assigneePoolLabel" class="block text-xs font-bold text-slate-600 mb-1.5">진행자 선택 (파란색: 봉사회장단 / 분홍색: 전도인)</label>
+          <label id="assigneePoolLabel" class="block text-xs font-bold text-slate-600 mb-1.5">진행자 선택</label>
           <div id="modalAssigneesGrid" class="flex flex-wrap gap-1.5"></div>
         </div>
 
@@ -388,7 +388,7 @@
     const AUTO_SYNC_INTERVAL_MS = 15000;
     const BOARD_MEMBERS = ['태성호', '김송규', '최광균', '한준희', '강덕원', '김선도', '최덕용'];
     const EVANGELISTS = ['남궁은', '김문식', '김선석', '이준혁', '이건호', '김용준'];
-    const ALL_MEMBERS = [...BOARD_MEMBERS, ...EVANGELISTS];
+    const ALL_MEMBERS = [...EVANGELISTS, ...BOARD_MEMBERS];
     const SUBTASK_STATUSES = ['시작', '준비', '완료'];
 
     const STORAGE_KEY = 'volunteer_workspace_tasks_final_v3';
@@ -437,12 +437,12 @@
     });
 
     function initRequesterModalSelect() {
-      const boardOpts = BOARD_MEMBERS.map(m => `<option value="${m}" class="bg-blue-50 text-blue-800 font-semibold">${m} (봉사회장단)</option>`).join('');
       const evangOpts = EVANGELISTS.map(m => `<option value="${m}" class="bg-pink-50 text-pink-800 font-semibold">${m} (전도인)</option>`).join('');
+      const boardOpts = BOARD_MEMBERS.map(m => `<option value="${m}" class="bg-blue-50 text-blue-800 font-semibold">${m} (봉사회장단)</option>`).join('');
       document.getElementById('inputRequester').innerHTML =
         '<option value="">요청자 선택 (13인)</option>' +
-        `<optgroup label="봉사회장단 (연한 파란색)">${boardOpts}</optgroup>` +
-        `<optgroup label="전도인 (연한 분홍색)">${evangOpts}</optgroup>`;
+        `<optgroup label="전도인">${evangOpts}</optgroup>` +
+        `<optgroup label="봉사회장단">${boardOpts}</optgroup>`;
     }
 
     function isBoardMember(name) {
@@ -1109,18 +1109,18 @@
       reqWrap.classList.remove('opacity-50');
       document.getElementById('inputRequester').disabled = false;
 
-      document.getElementById('assigneePoolLabel').textContent = '진행자 선택 (파란색: 봉사회장단 7인 / 분홍색: 전도인 6인)';
+      document.getElementById('assigneePoolLabel').textContent = '진행자 선택';
 
       document.getElementById('uploadProgressText').textContent = isEv
         ? '전도인실 전용 드라이브 폴더로 자동 저장'
         : '봉사회장단 전체업무 폴더로 자동 저장';
 
-      const boardSubOpts = BOARD_MEMBERS.map(m => `<option value="${m}" class="bg-blue-50 text-blue-800">${m} (봉사회장단)</option>`).join('');
       const evangSubOpts = EVANGELISTS.map(m => `<option value="${m}" class="bg-pink-50 text-pink-800">${m} (전도인)</option>`).join('');
+      const boardSubOpts = BOARD_MEMBERS.map(m => `<option value="${m}" class="bg-blue-50 text-blue-800">${m} (봉사회장단)</option>`).join('');
       document.getElementById('subtaskAssigneeSelect').innerHTML =
         '<option value="">진행자 선택</option>' +
-        `<optgroup label="봉사회장단">${boardSubOpts}</optgroup>` +
-        `<optgroup label="전도인">${evangSubOpts}</optgroup>`;
+        `<optgroup label="전도인">${evangSubOpts}</optgroup>` +
+        `<optgroup label="봉사회장단">${boardSubOpts}</optgroup>`;
       document.getElementById('logAuthor').innerHTML = ALL_MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
     }
 
@@ -1205,15 +1205,15 @@
 
       box.innerHTML = modalSubtasks.map((st, idx) => {
         const stVal = normalizeSubtaskStatus(st);
-        const boardSubOpts = BOARD_MEMBERS.map(m =>
-          `<option value="${m}" class="bg-blue-50 text-blue-800" ${st.assignee === m ? 'selected' : ''}>${m}</option>`
-        ).join('');
         const evangSubOpts = EVANGELISTS.map(m =>
           `<option value="${m}" class="bg-pink-50 text-pink-800" ${st.assignee === m ? 'selected' : ''}>${m}</option>`
         ).join('');
+        const boardSubOpts = BOARD_MEMBERS.map(m =>
+          `<option value="${m}" class="bg-blue-50 text-blue-800" ${st.assignee === m ? 'selected' : ''}>${m}</option>`
+        ).join('');
         const assigneeOpts = '<option value="">진행자 미지정</option>' +
-          `<optgroup label="봉사회장단">${boardSubOpts}</optgroup>` +
-          `<optgroup label="전도인">${evangSubOpts}</optgroup>`;
+          `<optgroup label="전도인">${evangSubOpts}</optgroup>` +
+          `<optgroup label="봉사회장단">${boardSubOpts}</optgroup>`;
         const statusOpts = SUBTASK_STATUSES.map(s =>
           `<option value="${s}" ${stVal === s ? 'selected' : ''}>${s}</option>`
         ).join('');
