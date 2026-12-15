@@ -1721,23 +1721,37 @@
       reader.readAsText(file);
     }
 
-    function parseDateSafe(val) {
+ function parseDateSafe(val) {
       if (!val) return null;
       if (val instanceof Date && !isNaN(val.getTime())) {
         return new Date(val.getFullYear(), val.getMonth(), val.getDate());
       }
       const str = String(val).trim();
-      const isoMatch = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
-      if (isoMatch) {
-        return new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]));
+
+      // 1) '2026-12-19' 또는 '2026/12/19' 형태 (4자리 연도)
+      const ymd4 = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
+      if (ymd4) {
+        return new Date(Number(ymd4[1]), Number(ymd4[2]) - 1, Number(ymd4[3]));
       }
+
+      // 2) '26/12/19' 또는 '01/12/19' 형태 (앞자리가 2자리 연도인 경우 2000년대 연도로 해석)
+      const ymd2 = str.match(/^(\d{2})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+      if (ymd2) {
+        const year = 2000 + Number(ymd2[1]);
+        const month = Number(ymd2[2]) - 1;
+        const day = Number(ymd2[3]);
+        if (month >= 0 && month <= 11 && day >= 1 && day <= 31) {
+          return new Date(year, month, day);
+        }
+      }
+
+      // 3) 그 외 날짜 문자열 fallback
       const parsed = new Date(str);
       if (!isNaN(parsed.getTime())) {
         return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
       }
       return null;
     }
-
     function toIsoInputDate(val) {
       const d = parseDateSafe(val);
       return d ? toDateStr(d) : '';
