@@ -455,6 +455,16 @@
       return 'fa-brands fa-google-drive text-sky-600';
     }
 
+    function getGoogleDrivePreviewSrc(item) {
+      if (item.previewDataUrl) return item.previewDataUrl;
+      const url = String(item.url || '');
+      const idMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (idMatch && idMatch[1]) {
+        return `https://drive.google.com/thumbnail?id=${idMatch[1]}&sz=w1000`;
+      }
+      return url;
+    }
+
     function applyReadOnlyUI() {
       if (!READ_ONLY_MODE) return;
       document.getElementById('newTaskTopBtn').classList.add('hidden');
@@ -1153,10 +1163,10 @@
       if (imgItems.length > 0) {
         previewBox.classList.remove('hidden');
         previewGrid.innerHTML = imgItems.map(item => {
-          const src = item.previewDataUrl || item.url;
+          const src = getGoogleDrivePreviewSrc(item);
           return `
             <a href="${escapeHtml(item.url)}" target="_blank" rel="noopener" class="group block rounded-lg overflow-hidden border border-sky-200 bg-white">
-              <img src="${escapeHtml(src)}" alt="${escapeHtml(item.label)}" class="w-full h-24 object-cover group-hover:scale-105 transition" onerror="this.parentElement.classList.add('hidden')" />
+              <img src="${escapeHtml(src)}" alt="${escapeHtml(item.label)}" referrerpolicy="no-referrer" class="w-full h-24 object-cover group-hover:scale-105 transition" onerror="this.onerror=null; this.src='https://placehold.co/300x200/e0f2fe/0369a1?text=미리보기+클릭';" />
               <div class="px-2 py-1 text-[10px] font-medium text-slate-700 truncate border-t border-slate-100">${escapeHtml(item.label)}</div>
             </a>
           `;
