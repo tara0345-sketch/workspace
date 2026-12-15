@@ -1626,6 +1626,20 @@
 
       navigator.clipboard.writeText(lines.join('\n')).then(() => {
         showToast('카톡 공유용 현황 요약이 복사되었습니다!');
+      }).catch(() => {
+        const ta = document.createElement('textarea');
+        ta.value = lines.join('\n');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('카톡 공유용 현황 요약이 복사되었습니다!');
+        } catch (e) {
+          showToast('복사에 실패했습니다.');
+        }
+        document.body.removeChild(ta);
       });
     }
 
