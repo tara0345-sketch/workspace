@@ -383,6 +383,7 @@
     // ★ 전도인실 evangelism.html과 똑같은 Apps Script 웹 앱 URL(/exec)을 입력하세요.
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzY176MBYAKfjIHHjJUWQkEdHoGIbt6kJcqgE_uw-2_NO6eVTtsyjUCMV_C0jVNs--Cnw/exec';
     const DEFAULT_SHARED_DRIVE_URL = 'https://drive.google.com/drive/folders/1oNjSiwyOPhbrHnaLvBrldCvDz8A5YNrx';
+    const DEFAULT_GCAL_EMBED_URL = 'https://calendar.google.com/calendar/embed?src=9a46958899c27fe69c7dd1a0faf3ec26a8156464582aff816bd9f10f3c724fb6%40group.calendar.google.com&ctz=Asia%2FSeoul';
 
     const AUTO_SYNC_INTERVAL_MS = 15000;
     const BOARD_MEMBERS = ['태성호', '김송규', '최광균', '한준희', '강덕원', '김선도', '최덕용'];
@@ -397,7 +398,7 @@
     let settings = {
       gasUrl: DEFAULT_GAS_URL,
       sharedDriveUrl: DEFAULT_SHARED_DRIVE_URL,
-      gcalEmbedUrl: ''
+      gcalEmbedUrl: DEFAULT_GCAL_EMBED_URL
     };
 
     let currentCategory = 'ALL';
@@ -602,7 +603,7 @@
         const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
         settings.gasUrl = saved.gasUrl || DEFAULT_GAS_URL || '';
         settings.sharedDriveUrl = saved.sharedDriveUrl || DEFAULT_SHARED_DRIVE_URL || '';
-        settings.gcalEmbedUrl = saved.gcalEmbedUrl || '';
+        settings.gcalEmbedUrl = saved.gcalEmbedUrl || DEFAULT_GCAL_EMBED_URL || '';
       } catch (e) {}
       updateSyncBadge();
       updateEmbeddedCalendar();
@@ -1552,7 +1553,7 @@
       const eventTitle = encodeURIComponent(`[${modalCategory}] ${title}`);
       const reqLine = requester ? `요청자: ${requester} | ` : '';
       const details = encodeURIComponent(`${reqLine}상태: ${modalStatus}\n진행자: ${modalAssignees.join(', ') || '미지정'}\n\n${document.getElementById('inputNotes').value}${subText}${driveText}`);
-      const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${eventTitle}&dates=${startDate}/${nextDay}&details=${details}`;
+      const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${eventTitle}&dates=${startDate}/${nextDay}&details=${details}&src=9a46958899c27fe69c7dd1a0faf3ec26a8156464582aff816bd9f10f3c724fb6@group.calendar.google.com`;
       window.open(url, '_blank');
     }
 
