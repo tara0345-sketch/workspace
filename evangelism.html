@@ -1433,9 +1433,36 @@
         }
       });
 
-      navigator.clipboard.writeText(lines.join('\n')).then(() => {
-        showToast('전도인실 현황 요약이 복사되었습니다!');
-      });
+      copyTextFallbackSafe(lines.join('\n'), '전도인&봉사회장단 현황 요약이 복사되었습니다!');
+    }
+
+    function copyTextFallbackSafe(text, successMsg) {
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(() => {
+          showToast(successMsg);
+        }).catch(() => {
+          execCopyTextarea(text, successMsg);
+        });
+      } else {
+        execCopyTextarea(text, successMsg);
+      }
+    }
+
+    function execCopyTextarea(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('복사에 실패했습니다. 브라우저 권한을 확인해 주세요.');
+      }
+      document.body.removeChild(ta);
     }
 
     function renderCalendar() {
