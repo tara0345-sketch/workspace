@@ -294,19 +294,19 @@
 
         <div id="logSection" class="hidden border-t border-slate-200 pt-3">
           <label class="block text-xs font-bold text-slate-600 mb-2">진행 상황 공유 기록</label>
-          <div id="logInputRow" class="flex gap-1.5 mb-2">
-            <select id="logAuthor" class="px-2 py-1.5 border border-slate-300 rounded-lg text-xs bg-white"></select>
-            <input type="text" id="logInput" placeholder="진행 경과 한 줄 남기기..." class="flex-1 px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-teal-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addLogEntry();}" />
-            <button type="button" onclick="addLogEntry()" class="px-3 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-semibold hover:bg-slate-700 shrink-0">기록</button>
+          <div id="logInputRow" class="flex flex-col sm:flex-row gap-1.5 mb-2">
+            <div class="flex items-center justify-between sm:justify-start gap-1.5 shrink-0">
+              <select id="logAuthor" class="flex-1 sm:flex-initial px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs bg-white"></select>
+              <button type="button" onclick="addLogEntry()" class="sm:hidden px-3.5 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-semibold hover:bg-slate-700 shrink-0">기록</button>
+            </div>
+            <input type="text" id="logInput" placeholder="진행 경과 한 줄 남기기..." class="w-full sm:flex-1 min-w-0 px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-teal-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addLogEntry();}" />
+            <button type="button" onclick="addLogEntry()" class="hidden sm:inline-block px-3 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-semibold hover:bg-slate-700 shrink-0">기록</button>
           </div>
           <div id="logList" class="space-y-1.5 max-h-36 overflow-y-auto bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-xs"></div>
         </div>
       </div>
 
-      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5">
-          <button type="button" id="deleteTaskBtn" onclick="deleteCurrentTask()" class="hidden px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition">
-            <i class="fa-solid fa-trash-can mr-1"></i>삭제
+      <div class="px-4 sm:px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
           </button>
           <button type="button" id="gcalAddBtn" onclick="openGoogleCalendarForCurrent()" class="hidden px-3 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition">
             <i class="fa-regular fa-calendar-plus mr-1"></i>구글캘린더 등록
