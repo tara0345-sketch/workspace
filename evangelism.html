@@ -4,6 +4,11 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>전도인&amp;봉사회장단 워크스페이스</title>
+  <link id="dynamicManifest" rel="manifest" href="./manifest.json" />
+  <meta name="theme-color" content="#0d9488" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="전도인&amp;봉사회장단" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
   <style>
@@ -50,6 +55,10 @@
         <button onclick="manualRefresh()" id="refreshBtn" title="지금 바로 최신화" class="p-2 sm:px-2.5 sm:py-1.5 text-xs font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg transition flex items-center gap-1">
           <i class="fa-solid fa-rotate"></i>
           <span class="hidden sm:inline">새로고침</span>
+        </button>
+        <button onclick="triggerAppInstall()" id="installAppBtn" title="스마트폰 홈 화면에 앱으로 설치" class="px-2 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition flex items-center gap-1 shadow-xs">
+          <i class="fa-solid fa-mobile-screen-button"></i>
+          <span>설치</span>
         </button>
         <button onclick="copyKakaoSummary()" title="카톡 공유용 요약 복사" class="p-2 sm:px-2.5 sm:py-1.5 text-xs font-medium bg-amber-400 hover:bg-amber-500 text-slate-900 rounded-lg transition flex items-center gap-1 shadow-sm">
           <i class="fa-solid fa-comment"></i>
@@ -352,6 +361,44 @@
   <!-- 토스트 알림 -->
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity z-50"></div>
 
+  <!-- 스마트폰 앱 설치 안내 모달 (아이폰/일반 브라우저용) -->
+  <div id="installGuideModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-teal-50/70">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-mobile-screen-button text-teal-600"></i>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">스마트폰 홈 화면에 앱 설치</h3>
+        </div>
+        <button onclick="closeInstallGuideModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-4 sm:p-5 space-y-3 text-xs sm:text-sm text-slate-700">
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="font-bold text-slate-900 flex items-center gap-1.5">
+            <i class="fa-brands fa-apple text-base"></i>
+            <span>아이폰 (Safari 브라우저)</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            1. 화면 맨 아래 가운데 <span class="font-bold text-slate-900">[공유 버튼 (□↑)]</span>을 누릅니다.<br />
+            2. 메뉴를 아래로 내려 <span class="font-bold text-teal-700">[홈 화면에 추가]</span>를 누릅니다.<br />
+            3. 우측 상단 <span class="font-bold text-slate-900">[추가]</span>를 누르면 바탕화면에 앱 아이콘이 생깁니다.
+          </p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="font-bold text-slate-900 flex items-center gap-1.5">
+            <i class="fa-brands fa-android text-emerald-600 text-base"></i>
+            <span>갤럭시 / 안드로이드 (Chrome · 삼성인터넷)</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            브라우저 우측 상단/하단 <span class="font-bold text-slate-900">[메뉴(⋮ 또는 ≡)]</span> → <span class="font-bold text-emerald-700">[앱 설치]</span> 또는 <span class="font-bold text-emerald-700">[현재 페이지 추가 → 홈 화면]</span>을 누르시면 됩니다.
+          </p>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
+        <button onclick="closeInstallGuideModal()" class="px-4 py-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-lg">확인</button>
+      </div>
+    </div>
+  </div>
+
   <script>
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzY176MBYAKfjIHHjJUWQkEdHoGIbt6kJcqgE_uw-2_NO6eVTtsyjUCMV_C0jVNs--Cnw/exec';
     const DEFAULT_SHARED_DRIVE_URL = 'https://drive.google.com/drive/folders/1pseLHlctNpQctps4EFqgpj6OaIztKEdh';
@@ -382,8 +429,67 @@
     let currentView = 'LIST';
     let completedCollapsed = false;
     let calendarDate = new Date();
+    let deferredInstallPrompt = null;
     let isSyncingNow = false;
     let syncTimer = null;
+
+    // 전도인실 전용 PWA 매니페스트 동적 연결 (홈 화면 아이콘 실행 시 evangelism.html로 바로 열리도록 설정)
+    (function setupEvangelismManifest() {
+      try {
+        const startUrl = new URL('./evangelism.html', window.location.href).href;
+        const scopeUrl = new URL('./', window.location.href).href;
+        const manifestData = {
+          name: '전도인&봉사회장단 워크스페이스',
+          short_name: '전도인&봉사회장단',
+          start_url: startUrl,
+          scope: scopeUrl,
+          display: 'standalone',
+          background_color: '#f8fafc',
+          theme_color: '#0d9488'
+        };
+        const blob = new Blob([JSON.stringify(manifestData)], { type: 'application/manifest+json' });
+        const manifestLink = document.getElementById('dynamicManifest');
+        if (manifestLink) manifestLink.href = URL.createObjectURL(blob);
+      } catch (e) {}
+    })();
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+    });
+
+    async function triggerAppInstall() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        const choice = await deferredInstallPrompt.userChoice;
+        deferredInstallPrompt = null;
+        if (choice && choice.outcome === 'accepted') {
+          showToast('홈 화면에 앱 설치가 시작되었습니다!');
+        }
+      } else {
+        openInstallGuideModal();
+      }
+    }
+
+    function openInstallGuideModal() {
+      const modal = document.getElementById('installGuideModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeInstallGuideModal() {
+      const modal = document.getElementById('installGuideModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
 
     let modalStatus = '시작';
     let modalAssignees = [];
