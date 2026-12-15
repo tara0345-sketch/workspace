@@ -344,7 +344,8 @@
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity z-50"></div>
 
   <script>
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzY176MBYAKfjIHHjJUWQkEdHoGIbt6kJcqgE_uw-2_NO6eVTtsyjUCMV_C0jVNs--Cnw/exec';
+    // ★ 봉사회장단 index.html과 똑같은 Apps Script 웹 앱 URL(/exec)을 입력하세요.
+    const DEFAULT_GAS_URL = '';
     const DEFAULT_SHARED_DRIVE_URL = 'https://drive.google.com/drive/folders/1pseLHlctNpQctps4EFqgpj6OaIztKEdh';
     const READ_ONLY_MODE = false;
 
@@ -356,8 +357,8 @@
     const ALL_CONDUCTORS = [...BOARD_MEMBERS, ...REQUESTERS];
     const SUBTASK_STATUSES = ['시작', '준비', '완료'];
 
-    const STORAGE_KEY = 'evangelism_workspace_cache_final_v2';
-    const SETTINGS_KEY = 'evangelism_workspace_settings_final_v2';
+    const STORAGE_KEY = 'evangelism_workspace_cache_final_v3';
+    const SETTINGS_KEY = 'evangelism_workspace_settings_final_v3';
 
     let tasks = [];
     let settings = {
@@ -1493,31 +1494,16 @@
       }
     }
 
-  function parseDateSafe(val) {
+    function parseDateSafe(val) {
       if (!val) return null;
       if (val instanceof Date && !isNaN(val.getTime())) {
         return new Date(val.getFullYear(), val.getMonth(), val.getDate());
       }
       const str = String(val).trim();
-
-      // 1) '2026-12-19' 또는 '2026/12/19' 형태 (4자리 연도)
       const ymd4 = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})/);
       if (ymd4) {
         return new Date(Number(ymd4[1]), Number(ymd4[2]) - 1, Number(ymd4[3]));
       }
-
-      // 2) '26/12/19' 또는 '01/12/19' 형태 (앞자리가 2자리 연도인 경우 2000년대 연도로 해석)
-      const ymd2 = str.match(/^(\d{2})[-/.](\d{1,2})[-/.](\d{1,2})$/);
-      if (ymd2) {
-        const year = 2000 + Number(ymd2[1]);
-        const month = Number(ymd2[2]) - 1;
-        const day = Number(ymd2[3]);
-        if (month >= 0 && month <= 11 && day >= 1 && day <= 31) {
-          return new Date(year, month, day);
-        }
-      }
-
-      // 3) 그 외 날짜 문자열 fallback
       const parsed = new Date(str);
       if (!isNaN(parsed.getTime())) {
         return new Date(parsed.getFullYear(), parsed.getMonth(), parsed.getDate());
