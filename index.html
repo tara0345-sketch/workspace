@@ -298,8 +298,15 @@
             </label>
             <span id="subtaskProgressLabel" class="text-[11px] font-semibold text-indigo-700">0건</span>
           </div>
+          <div id="subtaskDraftAssigneesWrap" class="bg-white rounded-lg p-2.5 border border-indigo-200 transition-all">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold text-indigo-900"><i class="fa-solid fa-user-plus mr-1 text-indigo-600"></i>① 소업무 담당자를 정해주세요 (복수 선택 가능)</span>
+              <span id="subtaskSelectedCountBadge" class="text-[10px] font-bold text-rose-600">미선택</span>
+            </div>
+            <div id="subtaskDraftAssigneesGrid" class="flex flex-wrap gap-1"></div>
+          </div>
           <div class="flex flex-col sm:flex-row gap-1.5">
-            <input type="text" id="subtaskTitleInput" placeholder="소업무명 (예: 식사인원모집)" class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addSubtaskEntry();}" />
+            <input type="text" id="subtaskTitleInput" placeholder="② 소업무명 입력 (예: 식사인원모집)" class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addSubtaskEntry();}" />
             <select id="subtaskStatusSelect" class="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
               <option value="대기">대기</option>
               <option value="시작">시작</option>
@@ -308,19 +315,18 @@
             </select>
             <button type="button" onclick="addSubtaskEntry()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shrink-0 transition">추가</button>
           </div>
-          <div class="bg-white/80 rounded-lg p-2 border border-indigo-100">
-            <div class="text-[11px] font-semibold text-indigo-800 mb-1">소업무 담당자 선택 (복수 선택 가능)</div>
-            <div id="subtaskDraftAssigneesGrid" class="flex flex-wrap gap-1"></div>
-          </div>
           <div id="modalSubtasksList" class="space-y-1.5"></div>
         </div>
 
-        <!-- 구글 드라이브 자료 링크 및 사진·한글·엑셀·PDF 파일 업로드 섹션 -->
-        <div class="bg-sky-50/60 border border-sky-200/80 rounded-xl p-3 space-y-2">
-          <label class="text-xs font-bold text-sky-900 flex items-center gap-1.5">
-            <i class="fa-brands fa-google-drive text-sky-600"></i>
-            <span>구글 드라이브 자료 · 사진·한글·엑셀·PDF 파일</span>
-          </label>
+        <!-- 구글 드라이브 자료 링크 및 사진·한글·엑셀·PDF 파일 업로드 섹션 (PC 드래그&드롭 지원) -->
+        <div id="driveDropZone" ondragover="handleDriveDragOver(event)" ondragleave="handleDriveDragLeave(event)" ondrop="handleDriveDrop(event)" class="bg-sky-50/60 border-2 border-dashed border-sky-200 rounded-xl p-3 space-y-2 transition-colors">
+          <div class="flex items-center justify-between gap-2">
+            <label class="text-xs font-bold text-sky-900 flex items-center gap-1.5">
+              <i class="fa-brands fa-google-drive text-sky-600"></i>
+              <span>구글 드라이브 자료 · 파일 첨부</span>
+            </label>
+            <span class="hidden sm:inline text-[11px] font-semibold text-sky-700"><i class="fa-solid fa-hand-pointer mr-1"></i>PC 파일을 여기에 끌어다 놓으세요 (드래그&amp;드롭)</span>
+          </div>
           <div class="flex flex-col sm:flex-row gap-1.5">
             <input type="text" id="driveLabelInput" placeholder="자료명 (예: 안내문 폴더)" class="sm:w-40 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-sky-500" />
             <input type="url" id="driveUrlInput" placeholder="https://drive.google.com/..." class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-sky-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addDriveLinkEntry();}" />
@@ -329,10 +335,10 @@
           <div class="pt-1.5 border-t border-sky-200/70 flex flex-wrap items-center justify-between gap-2">
             <label class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white hover:bg-sky-100/60 text-sky-800 border border-sky-300 rounded-lg text-xs font-semibold cursor-pointer transition">
               <i class="fa-solid fa-file-arrow-up"></i>
-              <span>업무 파일 올리기 (사진·한글·엑셀·PDF)</span>
-              <input type="file" id="officialFileInput" accept="image/*,.pdf,.hwp,.hwpx,.xlsx,.xls,.csv,.doc,.docx,.txt,.zip" onchange="handleOfficialFileUpload(event)" class="hidden" />
+              <span>업무 파일 선택 (사진·한글·엑셀·PDF)</span>
+              <input type="file" id="officialFileInput" multiple accept="image/*,.pdf,.hwp,.hwpx,.xlsx,.xls,.csv,.doc,.docx,.txt,.zip" onchange="handleOfficialFileUpload(event)" class="hidden" />
             </label>
-            <span id="uploadProgressText" class="text-[11px] text-sky-700 font-medium">선택된 업무 구분 폴더로 자동 저장</span>
+            <span id="uploadProgressText" class="text-[11px] text-sky-700 font-medium">업로드 중 바로 [저장하기] 눌러도 자동 첨부됩니다</span>
           </div>
           <div id="modalDriveLinksList" class="space-y-1"></div>
           <div id="modalImagePreviewBox" class="hidden pt-2 border-t border-sky-200/70 space-y-2">
@@ -564,6 +570,8 @@
     let modalDriveLinks = [];
     let modalSubtasks = [];
     let subtaskDraftAssignees = [];
+    let pendingUploadCount = 0;
+    let activeEditingTaskId = null;
 
     function initApp() {
       loadLocalState();
@@ -1109,6 +1117,7 @@
       const modal = document.getElementById('taskModal');
       const reqSelect = document.getElementById('inputRequester');
       const logAuthorSelect = document.getElementById('logAuthor');
+      activeEditingTaskId = taskId || ('task_' + Date.now());
 
       if (reqSelect) {
         reqSelect.innerHTML = '<option value="">선택 안함</option>' +
@@ -1147,7 +1156,7 @@
         document.getElementById('icsAlarmBtn').classList.remove('hidden');
       } else {
         const todayStr = new Date().toISOString().slice(0, 10);
-        document.getElementById('editTaskId').value = '';
+        document.getElementById('editTaskId').value = activeEditingTaskId;
         document.getElementById('modalTitle').textContent = '새 업무 등록';
         document.getElementById('inputTitle').value = '';
         if (reqSelect) reqSelect.value = currentUserName && ALL_MEMBERS.includes(currentUserName) ? currentUserName : '';
@@ -1257,6 +1266,16 @@
           `<button type="button" onclick="toggleSubtaskDraftAssignee('${m}')" class="px-2 py-0.5 rounded text-[11px] border transition ${getMemberChipStyle(m, subtaskDraftAssignees.includes(m))}">${m}</button>`
         ).join('');
       }
+      const subCntBadge = document.getElementById('subtaskSelectedCountBadge');
+      if (subCntBadge) {
+        if (subtaskDraftAssignees.length > 0) {
+          subCntBadge.className = 'text-[10px] font-bold text-indigo-700';
+          subCntBadge.textContent = `${subtaskDraftAssignees.join(', ')} 선택됨`;
+        } else {
+          subCntBadge.className = 'text-[10px] font-bold text-rose-600';
+          subCntBadge.textContent = '담당자를 정해주세요';
+        }
+      }
 
       renderModalSubtasks();
       renderModalDriveLinks();
@@ -1267,19 +1286,32 @@
       const titleInput = document.getElementById('subtaskTitleInput');
       const statusSel = document.getElementById('subtaskStatusSelect');
       const title = (titleInput?.value || '').trim();
+      if (subtaskDraftAssignees.length === 0) {
+        showToast('소업무 담당자를 먼저 정해주세요!');
+        return;
+      }
       if (!title) {
         showToast('소업무 내용을 입력해 주세요.');
         return;
       }
+      const subSt = statusSel?.value || '대기';
       modalSubtasks.push({
         id: 'sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         title,
-        status: statusSel?.value || '대기',
+        status: subSt,
         assignees: [...subtaskDraftAssignees]
       });
+      autoPromoteMainStatusFromSubtask(subSt);
       titleInput.value = '';
       subtaskDraftAssignees = [];
       refreshModalControls();
+    }
+
+    function autoPromoteMainStatusFromSubtask(subStatus) {
+      if (modalStatus === '대기' && ['시작', '준비', '완료'].includes(subStatus)) {
+        modalStatus = subStatus === '준비' ? '준비' : '시작';
+        showToast(`소업무 진행에 따라 메인 업무 상태가 '${modalStatus}'(으)로 자동 전환되었습니다.`);
+      }
     }
 
     function cycleSubtaskStatus(idx) {
@@ -1287,8 +1319,10 @@
       const sub = modalSubtasks[idx];
       if (!sub) return;
       const cur = sub.status || (sub.done ? '완료' : '대기');
-      sub.status = order[(order.indexOf(cur) + 1) % order.length];
-      renderModalSubtasks();
+      const nextSt = order[(order.indexOf(cur) + 1) % order.length];
+      sub.status = nextSt;
+      autoPromoteMainStatusFromSubtask(nextSt);
+      refreshModalControls();
     }
 
     function removeSubtaskEntry(idx) {
@@ -1344,48 +1378,123 @@
       renderModalDriveLinks();
     }
 
-    async function handleOfficialFileUpload(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
+    function handleDriveDragOver(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      const zone = document.getElementById('driveDropZone');
+      if (zone) zone.classList.add('border-sky-500', 'bg-sky-100/80');
+    }
+
+    function handleDriveDragLeave(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      const zone = document.getElementById('driveDropZone');
+      if (zone) zone.classList.remove('border-sky-500', 'bg-sky-100/80');
+    }
+
+    function handleDriveDrop(event) {
+      event.preventDefault();
+      event.stopPropagation();
+      const zone = document.getElementById('driveDropZone');
+      if (zone) zone.classList.remove('border-sky-500', 'bg-sky-100/80');
+      const files = event.dataTransfer?.files;
+      if (files && files.length > 0) {
+        processFilesBackgroundUpload(Array.from(files));
+      }
+    }
+
+    function handleOfficialFileUpload(event) {
+      const files = event.target.files;
+      if (files && files.length > 0) {
+        processFilesBackgroundUpload(Array.from(files));
+      }
+      event.target.value = '';
+    }
+
+    function processFilesBackgroundUpload(fileList) {
       if (!settings.gasUrl) {
         showToast('먼저 톱니바퀴 설정에서 Apps Script URL을 확인해 주세요.');
         return;
       }
-      const prog = document.getElementById('uploadProgressText');
-      if (prog) prog.textContent = `'${file.name}' 업로드 중...`;
+      const targetTaskId = document.getElementById('editTaskId')?.value || activeEditingTaskId || ('task_' + Date.now());
+      const targetCategory = modalCategory;
+      const targetTitle = (document.getElementById('inputTitle')?.value || '').trim() || '기타업무';
 
-      try {
-        const base64Data = await new Promise((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
-          reader.onerror = reject;
-          reader.readAsDataURL(file);
-        });
-        const taskTitle = (document.getElementById('inputTitle')?.value || '').trim() || '기타업무';
-        const res = await fetch(settings.gasUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
-            action: 'uploadFile',
-            category: modalCategory,
-            taskTitle,
-            fileName: file.name,
-            mimeType: file.type,
-            base64Data
-          })
-        });
-        const data = await res.json();
-        if (!data.ok) throw new Error(data.error || '업로드 실패');
-        modalDriveLinks.push(data.file);
+      fileList.forEach(file => {
+        const tempId = 'uploading_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        pendingUploadCount++;
+        modalDriveLinks.push({ tempId, label: `${file.name} (업로드 중...)`, url: '#', uploading: true });
         renderModalDriveLinks();
-        if (prog) prog.textContent = `저장 완료 (${data.file.folderPath || modalCategory})`;
-        showToast(`'${file.name}' 파일이 구글 드라이브에 저장되었습니다.`);
-      } catch (err) {
-        console.error(err);
-        if (prog) prog.textContent = '업로드 오류 발생';
-        showToast('파일 업로드 실패: ' + err.message);
-      } finally {
-        event.target.value = '';
+        updateUploadStatusBanner();
+
+        (async () => {
+          try {
+            const base64Data = await new Promise((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () => resolve(reader.result);
+              reader.onerror = reject;
+              reader.readAsDataURL(file);
+            });
+            const res = await fetch(settings.gasUrl, {
+              method: 'POST',
+              headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+              body: JSON.stringify({
+                action: 'uploadFile',
+                category: targetCategory,
+                taskTitle: targetTitle,
+                fileName: file.name,
+                mimeType: file.type,
+                base64Data
+              })
+            });
+            const data = await res.json();
+            if (!data.ok) throw new Error(data.error || '업로드 실패');
+
+            // 1. 모달이 아직 열려 있다면 모달 목록의 임시 항목을 실제 드라이브 링크로 교체
+            const modalIdx = modalDriveLinks.findIndex(d => d.tempId === tempId);
+            if (modalIdx >= 0) {
+              modalDriveLinks[modalIdx] = data.file;
+              renderModalDriveLinks();
+            }
+
+            // 2. 사용자가 기다리지 않고 이미 [저장하기]를 눌러 닫은 경우에도 저장된 업무에 자동 반영 후 시트 동기화
+            const savedTask = tasks.find(t => t.id === targetTaskId);
+            if (savedTask) {
+              savedTask.driveLinks = Array.isArray(savedTask.driveLinks) ? savedTask.driveLinks : [];
+              const tIdx = savedTask.driveLinks.findIndex(d => d.tempId === tempId);
+              if (tIdx >= 0) savedTask.driveLinks[tIdx] = data.file;
+              else savedTask.driveLinks.push(data.file);
+              saveTasksToLocal();
+              renderAll();
+              await postToSheet({ action: 'upsert', task: savedTask });
+            }
+            showToast(`'${file.name}' 구글 드라이브 첨부 완료!`);
+          } catch (err) {
+            console.error(err);
+            modalDriveLinks = modalDriveLinks.filter(d => d.tempId !== tempId);
+            renderModalDriveLinks();
+            const savedTask = tasks.find(t => t.id === targetTaskId);
+            if (savedTask && Array.isArray(savedTask.driveLinks)) {
+              savedTask.driveLinks = savedTask.driveLinks.filter(d => d.tempId !== tempId);
+              saveTasksToLocal();
+              renderAll();
+            }
+            showToast(`'${file.name}' 업로드 실패: ` + err.message);
+          } finally {
+            pendingUploadCount = Math.max(0, pendingUploadCount - 1);
+            updateUploadStatusBanner();
+          }
+        })();
+      });
+    }
+
+    function updateUploadStatusBanner() {
+      const prog = document.getElementById('uploadProgressText');
+      if (!prog) return;
+      if (pendingUploadCount > 0) {
+        prog.textContent = `파일 ${pendingUploadCount}개 백그라운드 업로드 중... 지금 바로 [저장하기] 누르셔도 됩니다!`;
+      } else {
+        prog.textContent = '모든 파일이 구글 드라이브에 안전하게 저장되었습니다.';
       }
     }
 
@@ -1410,7 +1519,14 @@
         return;
       }
 
-      listEl.innerHTML = modalDriveLinks.map((d, idx) => `
+      listEl.innerHTML = modalDriveLinks.map((d, idx) => d.uploading ? `
+        <div class="flex items-center justify-between gap-2 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200 text-xs">
+          <span class="text-amber-800 font-medium truncate flex items-center gap-1.5">
+            <i class="fa-solid fa-spinner fa-spin shrink-0"></i>
+            <span>${escapeHtml(d.label || '업로드 중...')}</span>
+          </span>
+        </div>
+      ` : `
         <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-sky-100 text-xs">
           <a href="${escapeHtml(d.url)}" target="_blank" rel="noopener" class="text-sky-700 hover:underline font-medium truncate flex items-center gap-1.5">
             <i class="fa-brands fa-google-drive shrink-0"></i>
@@ -1420,11 +1536,11 @@
         </div>
       `).join('');
 
-      const imgs = modalDriveLinks.filter(d => {
+      const imgs = modalDriveLinks.filter(d => !d.uploading && (() => {
         const name = (d.label || d.fileName || '').toLowerCase();
         const mime = (d.mimeType || '').toLowerCase();
         return mime.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|heic)$/i.test(name);
-      });
+      })());
 
       if (prevBox && prevGrid) {
         if (imgs.length) {
@@ -1479,6 +1595,10 @@
       if (!title) {
         showToast('메인 업무 내용을 입력해 주세요.');
         return;
+      }
+      if (modalStatus === '대기' && modalSubtasks.some(s => ['시작', '준비', '완료'].includes(s.status || (s.done ? '완료' : '대기')))) {
+        const hasPrep = modalSubtasks.some(s => (s.status || '') === '준비');
+        modalStatus = hasPrep ? '준비' : '시작';
       }
       const editId = document.getElementById('editTaskId').value;
       const taskObj = {
