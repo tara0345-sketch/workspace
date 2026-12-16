@@ -308,26 +308,25 @@
         </div>
 
         <!-- 구글 드라이브 자료 링크 및 사진·한글·엑셀·PDF 파일 업로드 섹션 (PC 드래그&드롭 지원) -->
-        <div id="driveDropZone" ondragover="handleDriveDragOver(event)" ondragleave="handleDriveDragLeave(event)" ondrop="handleDriveDrop(event)" class="bg-sky-50/60 border-2 border-dashed border-sky-200 rounded-xl p-3 space-y-2 transition-colors">
+        <div id="driveDropZone" ondragover="handleDriveDragOver(event)" ondragleave="handleDriveDragLeave(event)" ondrop="handleDriveDrop(event)" class="bg-sky-50/60 border border-sky-200/80 rounded-xl p-3 space-y-2.5 transition-colors">
           <div class="flex items-center justify-between gap-2">
             <label class="text-xs font-bold text-sky-900 flex items-center gap-1.5">
               <i class="fa-brands fa-google-drive text-sky-600"></i>
-              <span>구글 드라이브 자료 · 파일 첨부</span>
+              <span>구글 드라이브 자료 · 파일 첨부 (다중 선택 가능)</span>
             </label>
-            <span class="hidden sm:inline text-[11px] font-semibold text-sky-700"><i class="fa-solid fa-hand-pointer mr-1"></i>PC 파일을 여기에 끌어다 놓으세요 (드래그&amp;드롭)</span>
           </div>
-          <div id="driveInputRow" class="flex flex-col sm:flex-row gap-1.5">
-            <input type="text" id="driveLabelInput" placeholder="자료명 (예: 안내문 폴더)" class="sm:w-40 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-sky-500" />
-            <input type="url" id="driveUrlInput" placeholder="https://drive.google.com/..." class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-sky-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addDriveLinkEntry();}" />
-            <button type="button" onclick="addDriveLinkEntry()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-semibold shrink-0 transition">추가</button>
-          </div>
-          <div id="driveFileUploadRow" class="pt-1.5 border-t border-sky-200/70 flex flex-wrap items-center justify-between gap-2">
-            <label class="inline-flex items-center gap-1.5 px-2.5 py-1 bg-white hover:bg-sky-100/60 text-sky-800 border border-sky-300 rounded-lg text-xs font-semibold cursor-pointer transition">
-              <i class="fa-solid fa-file-arrow-up"></i>
-              <span>업무 파일 선택 (사진·한글·엑셀·PDF)</span>
-              <input type="file" id="officialFileInput" multiple accept="image/*,.pdf,.hwp,.hwpx,.xlsx,.xls,.csv,.doc,.docx,.txt,.zip" onchange="handleOfficialFileUpload(event)" class="hidden" />
-            </label>
-            <span id="uploadProgressText" class="text-[11px] text-sky-700 font-medium">업로드 중 바로 [저장하기] 눌러도 자동 첨부됩니다</span>
+          <label for="officialFileInput" class="flex flex-col items-center justify-center gap-1 py-3.5 px-3 bg-white/90 hover:bg-sky-100/60 border-2 border-dashed border-sky-300 rounded-xl cursor-pointer transition text-center">
+            <div class="flex items-center gap-1.5 text-xs font-bold text-sky-800">
+              <i class="fa-solid fa-cloud-arrow-up text-sky-600 text-sm"></i>
+              <span>파일 여러 개 선택 또는 PC에서 여기에 끌어다 놓기 (드래그&amp;드롭)</span>
+            </div>
+            <span id="uploadProgressText" class="text-[11px] text-sky-600 font-medium">사진·한글·엑셀·PDF 다중 업로드 가능 · 올리는 중 바로 [저장하기] 눌러도 자동 첨부됩니다</span>
+            <input type="file" id="officialFileInput" multiple accept="image/*,.pdf,.hwp,.hwpx,.xlsx,.xls,.csv,.doc,.docx,.txt,.zip" onchange="handleOfficialFileUpload(event)" class="hidden" />
+          </label>
+          <div id="driveInputRow" class="flex flex-col sm:flex-row gap-1.5 pt-1">
+            <input type="text" id="driveLabelInput" placeholder="링크 자료명 (선택)" class="sm:w-40 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-sky-500" />
+            <input type="url" id="driveUrlInput" placeholder="구글 드라이브 URL 직접 붙여넣기..." class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-sky-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addDriveLinkEntry();}" />
+            <button type="button" onclick="addDriveLinkEntry()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-semibold shrink-0 transition">링크 추가</button>
           </div>
           <div id="modalDriveLinksList" class="space-y-1"></div>
           <div id="modalImagePreviewBox" class="hidden pt-2 border-t border-sky-200/70 space-y-2">
@@ -410,9 +409,9 @@
   <!-- 토스트 알림 -->
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity z-50"></div>
 
-  <!-- 간편 이름 로그인 / 수정 모달 -->
-  <div id="userProfileModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
+  <!-- 간편 이름 로그인 / 수정 모달 (모바일·PC 모두 화면 정중앙 배치) -->
+  <div id="userProfileModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden my-auto">
       <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-teal-50/80">
         <div class="flex items-center gap-2">
           <i class="fa-solid fa-user-check text-teal-600"></i>
