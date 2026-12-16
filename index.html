@@ -535,251 +535,66 @@
     const EVANGELISM_MEMBERS = ['남궁은', '김문식', '김선석', '이준혁', '이건호', '김용준'];
     const ALL_MEMBERS = [...BOARD_MEMBERS, ...EVANGELISM_MEMBERS];
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzY176MBYAKfjIHHjJUWQkEdHoGIbt6kJcqgE_uw-2_NO6eVTtsyjUCMV_C0jVNs--Cnw/exec';
+    const EVANGELISM_GAS_URL = 'https://script.google.com/macros/s/AKfycbzKTqobjRn9FrW2lcpJT0XUehU3p2ti3SVpAqVOMUZiI7OKV8tkaFlE_ljXr49uSmJciA/exec';
     const STORAGE_KEY = 'volunteer_workspace_tasks_v1';
     const SETTINGS_KEY = 'volunteer_workspace_settings_v1';
-    const USER_NAME_KEY = 'volunteer_workspace_user_v1';
-    const NOTIFY_READ_KEY = 'volunteer_workspace_notify_read_v1';
-
-    let tasks = [];
-    let settings = { gasUrl: DEFAULT_GAS_URL, sharedDriveUrl: '', gcalEmbedUrl: '' };
-    let selectedCategory = 'ALL';
-    let selectedRequester = 'ALL';
-    let selectedMember = 'ALL';
-    let onlyMyTasks = false;
-    let onlyImportant = false;
-    let viewMode = 'LIST';
-    let hideCompleted = false;
-    let isSyncingNow = false;
-    let syncTimer = null;
-    let calendarDate = new Date();
-    let deferredInstallPrompt = null;
-
-    let modalCategory = '봉사회장단';
-    let modalStatus = '대기';
-    let modalAssignees = [];
-    let modalLogs = [];
-    let modalImportant = false;
-    let modalDriveLinks = [];
-    let modalSubtasks = [];
-    let subtaskDraftAssignees = [];
-    let currentUserName = '';
-    let readNotifyIds = [];
-
-    function initApp() {
-      detectKakaoInApp();
-      loadUserProfile();
-      loadSettings();
-      loadTasksFromLocal();
-      renderFilterBars();
-      renderAll();
-
-      if (settings.gasUrl) {
-        fetchFromSheet(true);
-        startAutoSync();
-      }
-      if (!currentUserName) {
-        openUserProfileModal(true);
-      }
-    }
-
-    function detectKakaoInApp() {
-      const ua = navigator.userAgent || '';
-      if (/KAKAOTALK/i.test(ua)) {
-        const banner = document.getElementById('kakaoInAppBanner');
-        if (banner) banner.classList.remove('hidden');
-        const warn = document.getElementById('installKakaoWarningBox');
-        if (warn) warn.classList.remove('hidden');
-        if (/iPhone|iPad|iPod/i.test(ua)) {
-          const txt = document.getElementById('kakaoBannerText');
-          const btn = document.getElementById('kakaoExternalBtn');
-          if (txt) txt.textContent = '아이폰 카카오톡에서는 우측 하단 [⋮] → [Safari로 열기]를 눌러야 앱 설치가 됩니다!';
-          if (btn) btn.textContent = '설치 방법 보기';
-        }
-      }
-    }
-
-    function openInExternalBrowser() {
-      const ua = navigator.userAgent || '';
-      const targetUrl = window.location.href;
-      if (/Android/i.test(ua)) {
-        const noScheme = targetUrl.replace(/^https?:\/\//i, '');
-        window.location.href = `intent://${noScheme}#Intent;scheme=https;end`;
-      } else {
-        openInstallGuideModal();
-      }
-    }
-
-    function copyCurrentPageUrl() {
-      copyTextFallback(window.location.href, '페이지 주소가 복사되었습니다. Safari/브라우저 주소창에 붙여넣으세요!');
-    }
-
-    function loadUserProfile() {
-      try {
-        currentUserName = localStorage.getItem(USER_NAME_KEY) || '';
-        readNotifyIds = JSON.parse(localStorage.getItem(NOTIFY_READ_KEY) || '[]');
-      } catch (e) {}
-      updateUserNameUI();
-    }
-
-    function updateUserNameUI() {
-      const lbl = document.getElementById('currentUserNameLabel');
-      const tag = document.getElementById('notifyUserTag');
-      if (lbl) lbl.textContent = currentUserName || '내 이름';
-      if (tag) tag.textContent = currentUserName || '미설정';
-    }
-
-    function openUserProfileModal(isInitial = false) {
-      const grid = document.getElementById('userQuickSelectGrid');
-      if (grid) {
-        grid.innerHTML = ALL_MEMBERS.map(m => {
-          const isBoard = BOARD_MEMBERS.includes(m);
-          const baseCls = isBoard
-            ? 'bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100'
-            : 'bg-pink-50 text-pink-800 border-pink-200 hover:bg-pink-100';
-          const activeCls = currentUserName === m ? 'ring-2 ring-indigo-500 font-bold' : '';
-          return `<button type="button" onclick="selectQuickUserName('${m}')" class="px-2.5 py-1 rounded-lg text-xs border transition ${baseCls} ${activeCls}">${m}</button>`;
-        }).join('');
-      }
-      const input = document.getElementById('userNameManualInput');
-      if (input) input.value = currentUserName || '';
-      const closeBtn = document.getElementById('closeUserModalBtn');
-      if (closeBtn) closeBtn.style.display = isInitial && !currentUserName ? 'none' : '';
-      const modal = document.getElementById('userProfileModal');
-      if (modal) {
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-      }
-    }
-
-    function closeUserProfileModal() {
-      const modal = document.getElementById('userProfileModal');
-      if (modal) {
-        modal.classList.add('hidden');
-        modal.classList.remove('flex');
-      }
-    }
-
-    function selectQuickUserName(name) {
-      const input = document.getElementById('userNameManualInput');
-      if (input) input.value = name;
-      saveUserProfile();
-    }
-
-    function saveUserProfile() {
-      const val = (document.getElementById('userNameManualInput')?.value || '').trim();
-      if (!val) {
-        showToast('이름을 선택하거나 입력해 주세요.');
-        return;
-      }
-      currentUserName = val;
-      try { localStorage.setItem(USER_NAME_KEY, currentUserName); } catch (e) {}
-      updateUserNameUI();
-      closeUserProfileModal();
-      refreshNotifications();
-      renderAll();
-      showToast(`${currentUserName}님으로 자동 로그인 설정되었습니다.`);
-    }
-
-    function loadSettings() {
-      try {
-        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY));
-        if (saved) settings = { ...settings, ...saved };
-        if (!settings.gasUrl || settings.gasUrl.includes('AKfycbz7m75yL48H_e51_7X0wQ1Y3k90r0rZ2n2r4E0N0m4M3T6p9L1H8c3W')) {
-          settings.gasUrl = DEFAULT_GAS_URL;
-          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-        }
-      } catch (e) {
-        settings.gasUrl = DEFAULT_GAS_URL;
-      }
-      updateExternalLinksUI();
-      updateSyncBadge('WAIT');
-    }
-
-    function updateExternalLinksUI() {
-      const driveBtn = document.getElementById('sharedDriveRootBtn');
-      if (driveBtn) {
-        if (settings.sharedDriveUrl) {
-          driveBtn.href = settings.sharedDriveUrl;
-          driveBtn.classList.remove('hidden');
-          driveBtn.classList.add('inline-flex');
-        } else {
-          driveBtn.classList.add('hidden');
-          driveBtn.classList.remove('inline-flex');
-        }
-      }
-      const gcalBox = document.getElementById('embeddedCalendarBox');
-      const gcalFrame = document.getElementById('googleCalendarIframe');
-      if (gcalBox && gcalFrame) {
-        if (settings.gcalEmbedUrl) {
-          gcalFrame.src = settings.gcalEmbedUrl;
-          gcalBox.classList.remove('hidden');
-        } else {
-          gcalBox.classList.add('hidden');
-        }
-      }
-    }
-
-    function updateSyncBadge(state) {
-      const badge = document.getElementById('syncStatusBadge');
-      if (!badge) return;
-      if (state === 'OK') {
-        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>실시간 연동';
-      } else if (state === 'SYNCING') {
-        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>동기화 중';
-      } else if (state === 'ERROR') {
-        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 shrink-0';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>연결 오류';
-      } else {
-        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 shrink-0';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>연결 대기';
-      }
-    }
-
-    function loadTasksFromLocal() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY);
-        if (raw) tasks = JSON.parse(raw);
-      } catch (e) { tasks = []; }
-    }
-
-    function saveTasksToLocal() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch (e) {}
-    }
-
-    function startAutoSync() {
-      if (syncTimer) clearInterval(syncTimer);
-      syncTimer = setInterval(() => {
-        if (!document.hidden && settings.gasUrl && !isSyncingNow) {
-          fetchFromSheet(true);
-        }
-      }, 15000);
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && settings.gasUrl && !isSyncingNow) {
-          fetchFromSheet(true);
-        }
-      });
-    }
-
+// ... existing code ... -->
     async function fetchFromSheet(silent = false) {
       if (!settings.gasUrl) return;
       isSyncingNow = true;
       if (!silent) updateSyncBadge('SYNCING');
       try {
         const sep = settings.gasUrl.includes('?') ? '&' : '?';
-        const res = await fetch(`${settings.gasUrl}${sep}t=${Date.now()}`, { method: 'GET' });
-        const data = await res.json();
+        const evSep = EVANGELISM_GAS_URL.includes('?') ? '&' : '?';
+        const [boardRes, evangRes] = await Promise.all([
+          fetch(`${settings.gasUrl}${sep}t=${Date.now()}`, { method: 'GET' }),
+          fetch(`${EVANGELISM_GAS_URL}${evSep}t=${Date.now()}`, { method: 'GET' }).catch(() => null)
+        ]);
+        const data = await boardRes.json();
         if (!data.ok) throw new Error(data.error || '시트 응답 오류');
 
-        tasks = (data.tasks || []).map(t => ({
-          ...t,
-          category: t.category || '봉사회장단',
-          assignees: Array.isArray(t.assignees) ? t.assignees : [],
-          logs: Array.isArray(t.logs) ? t.logs : [],
-          driveLinks: Array.isArray(t.driveLinks) ? t.driveLinks : [],
-          subtasks: Array.isArray(t.subtasks) ? t.subtasks : []
-        }));
+        let evangTasksFromDedicated = [];
+        if (evangRes) {
+          try {
+            const evData = await evangRes.json();
+            if (evData && evData.ok && Array.isArray(evData.tasks)) {
+              evangTasksFromDedicated = evData.tasks;
+            }
+          } catch (e) {}
+        }
+
+        const mergedMap = new Map();
+        (data.tasks || []).forEach(t => {
+          mergedMap.set(String(t.id), {
+            ...t,
+            category: t.category || '봉사회장단',
+            assignees: Array.isArray(t.assignees) ? t.assignees : [],
+            logs: Array.isArray(t.logs) ? t.logs : [],
+            driveLinks: Array.isArray(t.driveLinks) ? t.driveLinks : [],
+            subtasks: Array.isArray(t.subtasks) ? t.subtasks : []
+          });
+        });
+
+        const dedicatedIds = new Set(evangTasksFromDedicated.map(t => String(t.id)));
+        evangTasksFromDedicated.forEach(t => {
+          mergedMap.set(String(t.id), {
+            ...t,
+            category: '전도인실',
+            assignees: Array.isArray(t.assignees) ? t.assignees : [],
+            logs: Array.isArray(t.logs) ? t.logs : [],
+            driveLinks: Array.isArray(t.driveLinks) ? t.driveLinks : [],
+            subtasks: Array.isArray(t.subtasks) ? t.subtasks : []
+          });
+        });
+
+        tasks = Array.from(mergedMap.values());
+
+        // 통합 시트에만 있던 기존 '전도인실' 안건을 전도인실 전용 시트로 자동 동기화
+        const missingInEvang = tasks.filter(t => t.category === '전도인실' && !dedicatedIds.has(String(t.id)));
+        for (const mt of missingInEvang) {
+          postToSpecificSheet(EVANGELISM_GAS_URL, { action: 'upsert', task: mt });
+        }
+
         saveTasksToLocal();
         updateSyncBadge('OK');
         const nowStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
@@ -801,6 +616,19 @@
       fetchFromSheet(false);
     }
 
+    async function postToSpecificSheet(url, payload) {
+      if (!url) return;
+      try {
+        await fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+      } catch (e) {
+        console.error('브릿지 동기화 오류:', e);
+      }
+    }
+
     async function postToSheet(payload) {
       if (!settings.gasUrl) return;
       updateSyncBadge('SYNCING');
@@ -812,6 +640,18 @@
         });
         const data = await res.json();
         if (!data.ok) throw new Error(data.error || '저장 오류');
+
+        // '전도인실' 업무인 경우 전도인실 전용 시트에도 동시 반영 (봉사회장단 업무는 제외)
+        if (payload.action === 'upsert' && payload.task) {
+          if (payload.task.category === '전도인실') {
+            await postToSpecificSheet(EVANGELISM_GAS_URL, payload);
+          } else {
+            await postToSpecificSheet(EVANGELISM_GAS_URL, { action: 'delete', id: payload.task.id });
+          }
+        } else if (payload.action === 'delete' && payload.id) {
+          await postToSpecificSheet(EVANGELISM_GAS_URL, payload);
+        }
+
         updateSyncBadge('OK');
       } catch (err) {
         console.error(err);
