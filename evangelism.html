@@ -439,16 +439,20 @@
   </div>
 
   <script>
-    if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then(regs => {
-        regs.forEach(reg => reg.unregister());
-      });
-    }
-    if ('caches' in window) {
-      caches.keys().then(keys => {
-        keys.forEach(k => caches.delete(k));
-      });
-    }
+    window.addEventListener('load', () => {
+      try {
+        if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+          navigator.serviceWorker.getRegistrations()
+            .then(regs => regs.forEach(reg => reg.unregister().catch(() => {})))
+            .catch(() => {});
+        }
+        if ('caches' in window && caches.keys) {
+          caches.keys()
+            .then(keys => keys.forEach(k => caches.delete(k).catch(() => {})))
+            .catch(() => {});
+        }
+      } catch (e) {}
+    });
 
     const BOARD_MEMBERS = ['태성호', '김송규', '최광균', '한준희', '강덕원', '김선도', '최덕용'];
     const EVANGELISM_MEMBERS = ['김동환', '최석원', '양한길', '이상호', '김현철', '정찬우'];
