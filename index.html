@@ -32,6 +32,20 @@
 </head>
 <body class="min-h-screen flex flex-col overflow-x-hidden">
 
+  <!-- 카카오톡 인앱 브라우저 감지 및 외부 브라우저 전환 배너 -->
+  <div id="kakaoInAppBanner" class="hidden bg-amber-400 text-slate-950 px-3 py-2.5 border-b border-amber-500 shadow-sm z-40">
+    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+      <div class="flex items-start sm:items-center gap-2">
+        <i class="fa-solid fa-arrow-up-right-from-square text-sm mt-0.5 sm:mt-0 shrink-0"></i>
+        <span id="kakaoBannerText" class="font-bold leading-snug">카카오톡 브라우저에서는 앱 설치가 제한됩니다. 외부 브라우저로 열어주세요!</span>
+      </div>
+      <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
+        <button type="button" onclick="openInExternalBrowser()" id="kakaoExternalBtn" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold hover:bg-slate-800 transition">외부 브라우저 열기</button>
+        <button type="button" onclick="copyCurrentPageUrl()" class="px-2.5 py-1.5 rounded-lg bg-white/90 text-slate-900 font-semibold border border-amber-600/30 hover:bg-white transition">주소 복사</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 상단 헤더 -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
@@ -347,7 +361,7 @@
           </button>
         </div>
         <div class="flex items-center gap-2 ml-auto">
-          <button type="button" onclick="closeTaskModal()" class="px-4 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-lg transition">취소</button>
+          <button type="button" onclick="closeTaskModal()" class="px-4 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-lg transition">닫기</button>
           <button type="button" id="saveTaskBtn" onclick="saveTask()" class="px-4 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition shadow-sm">저장하기</button>
         </div>
       </div>
@@ -396,108 +410,119 @@
   <!-- 토스트 알림 -->
   <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity z-50"></div>
 
+  <!-- 스마트폰 앱 설치 안내 모달 -->
+  <div id="installGuideModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
+      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-indigo-50/70">
+        <div class="flex items-center gap-2">
+          <i class="fa-solid fa-mobile-screen-button text-indigo-600"></i>
+          <h3 class="text-sm sm:text-base font-bold text-slate-900">스마트폰 홈 화면에 앱 설치</h3>
+        </div>
+        <button onclick="closeInstallGuideModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+      <div class="p-4 sm:p-5 space-y-3 text-xs sm:text-sm text-slate-700">
+        <div id="installKakaoWarningBox" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
+          <div class="font-bold text-amber-900 flex items-center gap-1.5">
+            <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
+            <span>현재 카카오톡 브라우저로 열려 있습니다</span>
+          </div>
+          <p class="text-xs text-amber-900/90 leading-relaxed">
+            카톡 화면 안에서는 홈 화면 설치가 되지 않습니다. 아래 버튼으로 외부 브라우저(Safari / 삼성인터넷 / Chrome)를 먼저 열어주세요.
+          </p>
+          <div class="flex gap-2 pt-0.5">
+            <button type="button" onclick="openInExternalBrowser()" class="flex-1 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold">외부 브라우저로 전환</button>
+            <button type="button" onclick="copyCurrentPageUrl()" class="px-3 py-2 rounded-lg bg-white border border-amber-400 text-amber-950 text-xs font-bold">주소 복사</button>
+          </div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="font-bold text-slate-900 flex items-center gap-1.5">
+            <i class="fa-brands fa-apple text-base"></i>
+            <span>아이폰 (Safari 브라우저)</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            1. 카톡에서 열었다면 우측 하단 <span class="font-bold text-slate-900">[⋮] → [Safari로 열기]</span>를 누릅니다.<br />
+            2. Safari 하단 가운데 <span class="font-bold text-slate-900">[공유 버튼 (□↑)]</span> → <span class="font-bold text-indigo-700">[홈 화면에 추가]</span> → <span class="font-bold text-slate-900">[추가]</span>를 누릅니다.
+          </p>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
+          <div class="font-bold text-slate-900 flex items-center gap-1.5">
+            <i class="fa-brands fa-android text-emerald-600 text-base"></i>
+            <span>갤럭시 / 안드로이드 (Chrome · 삼성인터넷)</span>
+          </div>
+          <p class="text-xs text-slate-600 leading-relaxed">
+            외부 브라우저로 열린 상태에서 상단 <span class="font-bold text-emerald-700">[설치]</span> 버튼 또는 브라우저 메뉴(<span class="font-bold text-slate-900">⋮ / ≡</span>) → <span class="font-bold text-emerald-700">[앱 설치 / 홈 화면에 추가]</span>를 누르시면 됩니다.
+          </p>
+        </div>
+      </div>
+      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
+        <button onclick="closeInstallGuideModal()" class="px-4 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">확인</button>
+      </div>
+    </div>
+  </div>
+
   <script>
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzY176MBYAKfjIHHjJUWQkEdHoGIbt6kJcqgE_uw-2_NO6eVTtsyjUCMV_C0jVNs--Cnw/exec';
-    const DEFAULT_SHARED_DRIVE_URL = 'https://drive.google.com/drive/folders/1oNjSiwyOPhbrHnaLvBrldCvDz8A5YNrx';
-    const DEFAULT_GCAL_EMBED_URL = 'https://calendar.google.com/calendar/embed?src=9a46958899c27fe69c7dd1a0faf3ec26a8156464582aff816bd9f10f3c724fb6%40group.calendar.google.com&ctz=Asia%2FSeoul';
-
-    const AUTO_SYNC_INTERVAL_MS = 15000;
     const BOARD_MEMBERS = ['태성호', '김송규', '최광균', '한준희', '강덕원', '김선도', '최덕용'];
-    const EVANGELISTS = ['남궁은', '김문식', '김선석', '이준혁', '이건호', '김용준'];
-    const ALL_MEMBERS = [...BOARD_MEMBERS, ...EVANGELISTS];
-    const TASK_STATUSES = ['대기', '시작', '준비', '완료'];
+    const EVANGELISM_MEMBERS = ['김동환', '최석원', '양한길', '이상호', '김현철', '정찬우'];
+    const ALL_MEMBERS = [...BOARD_MEMBERS, ...EVANGELISM_MEMBERS];
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbz7m75yL48H_e51_7X0wQ1Y3k90r0rZ2n2r4E0N0m4M3T6p9L1H8c3W/exec';
+    const STORAGE_KEY = 'volunteer_workspace_tasks_v1';
+    const SETTINGS_KEY = 'volunteer_workspace_settings_v1';
+    const STATUS_ORDER = ['대기', '시작', '준비', '완료'];
     const SUBTASK_STATUSES = ['대기', '시작', '준비', '완료'];
-
-    const STORAGE_KEY = 'volunteer_workspace_tasks_final_v3';
-    const SETTINGS_KEY = 'volunteer_workspace_settings_final_v3';
 
     let tasks = [];
     let settings = {
       gasUrl: DEFAULT_GAS_URL,
-      sharedDriveUrl: DEFAULT_SHARED_DRIVE_URL,
-      gcalEmbedUrl: DEFAULT_GCAL_EMBED_URL
+      sharedDriveUrl: 'https://drive.google.com/drive/folders/1oNjSiwyOPhbrHnaLvBrldCvDz8A5YNrx',
+      gcalEmbedUrl: 'https://calendar.google.com/calendar/embed?src=9a46958899c27fe69c7dd1a0faf3ec26a8156464582aff816bd9f10f3c724fb6@group.calendar.google.com&ctz=Asia/Seoul'
     };
 
     let currentCategory = 'ALL';
     let currentRequester = 'ALL';
     let currentMember = 'ALL';
     let importantOnly = false;
-    let currentView = 'LIST';
+    let viewMode = 'LIST';
     let completedCollapsed = false;
-    let calendarDate = new Date();
-    let deferredInstallPrompt = null;
-    let isSyncingNow = false;
-    let syncTimer = null;
 
     let modalCategory = '봉사회장단';
     let modalStatus = '대기';
     let modalAssignees = [];
-    let modalImportant = false;
     let modalLogs = [];
+    let modalImportant = false;
     let modalDriveLinks = [];
     let modalSubtasks = [];
     let subtaskDraftAssignees = [];
     let openSubtaskPickerIdx = -1;
 
-    window.addEventListener('DOMContentLoaded', async () => {
-      initRequesterModalSelect();
-      loadSettings();
-      loadLocalTasks();
-      renderRequesterFilterBar();
-      renderMemberFilterBar();
-      renderAll();
-      updateNotifyButtonUI();
-
-      if (settings.gasUrl) {
-        await fetchFromSheet(true);
-        startAutoSync();
-      }
-      setTimeout(() => checkDeadlineNotifications(false), 1500);
-    });
-
-    function initRequesterModalSelect() {
-      const boardOpts = BOARD_MEMBERS.map(m => `<option value="${m}" class="bg-blue-50 text-blue-800 font-semibold">${m} (봉사회장단)</option>`).join('');
-      const evangOpts = EVANGELISTS.map(m => `<option value="${m}" class="bg-pink-50 text-pink-800 font-semibold">${m} (전도인)</option>`).join('');
-      document.getElementById('inputRequester').innerHTML =
-        '<option value="">요청자 선택 (13인)</option>' +
-        `<optgroup label="봉사회장단">${boardOpts}</optgroup>` +
-        `<optgroup label="전도인">${evangOpts}</optgroup>`;
-    }
+    let isSyncingNow = false;
+    let syncTimer = null;
+    let calendarDate = new Date();
+    let deferredInstallPrompt = null;
 
     function isBoardMember(name) {
       return BOARD_MEMBERS.includes(name);
     }
 
     function getMemberBadgeClass(name, isSelected = false) {
-      const isBoard = isBoardMember(name);
-      if (isSelected) {
-        return isBoard
+      if (isBoardMember(name)) {
+        return isSelected
           ? 'bg-blue-600 text-white border-blue-600 shadow-xs'
-          : 'bg-pink-600 text-white border-pink-600 shadow-xs';
+          : 'bg-blue-50/80 text-blue-800 border-blue-200 hover:bg-blue-100';
       }
-      return isBoard
-        ? 'bg-blue-50 text-blue-800 border-blue-200 hover:bg-blue-100'
-        : 'bg-pink-50 text-pink-800 border-pink-200 hover:bg-pink-100';
-    }
-
-    function startAutoSync() {
-      if (syncTimer) clearInterval(syncTimer);
-      syncTimer = setInterval(() => {
-        if (document.visibilityState === 'visible' && settings.gasUrl) {
-          fetchFromSheet(true);
-        }
-      }, AUTO_SYNC_INTERVAL_MS);
+      return isSelected
+        ? 'bg-pink-600 text-white border-pink-600 shadow-xs'
+        : 'bg-pink-50/80 text-pink-800 border-pink-200 hover:bg-pink-100';
     }
 
     function normalizeSubtaskStatus(st) {
-      if (st && SUBTASK_STATUSES.includes(st.status)) return st.status;
-      return st && st.done ? '완료' : '대기';
+      if (st && STATUS_ORDER.includes(st.status)) return st.status;
+      return (st && st.done) ? '완료' : '대기';
     }
 
     function normalizeSubtaskAssignees(st) {
       if (!st) return [];
       if (Array.isArray(st.assignees)) {
-        return st.assignees.map(s => String(s).trim()).filter(Boolean);
+        return st.assignees.map(s => String(s || '').trim()).filter(Boolean);
       }
       if (st.assignee) {
         return String(st.assignee).split(',').map(s => s.trim()).filter(Boolean);
@@ -505,53 +530,47 @@
       return [];
     }
 
-    function getConductorPoolForCategory(cat) {
-      return ALL_MEMBERS;
+    function isMemberAssignedToTask(task, memberName) {
+      if ((task.assignees || []).includes(memberName)) return true;
+      if (Array.isArray(task.subtasks)) {
+        return task.subtasks.some(s => normalizeSubtaskAssignees(s).includes(memberName));
+      }
+      return false;
     }
 
     function isImageDriveItem(item) {
       if (!item) return false;
+      if (item.previewDataUrl && String(item.previewDataUrl).startsWith('data:image/')) return true;
       const mime = String(item.mimeType || '').toLowerCase();
       if (mime.startsWith('image/')) return true;
-      const name = String(item.fileName || item.label || item.url || '').toLowerCase();
-      return /\.(jpe?g|png|gif|webp|bmp)(\?|#|$)/i.test(name);
+      const target = `${item.fileName || ''} ${item.label || ''} ${item.url || ''}`.toLowerCase();
+      return /\.(jpg|jpeg|png|gif|webp|bmp|svg)(\?|$|#)/i.test(target);
     }
 
-    function getFileIconClass(item) {
-      if (isImageDriveItem(item)) return 'fa-regular fa-image text-sky-600';
-      const name = String(item.fileName || item.label || '').toLowerCase();
-      if (/\.pdf$/i.test(name)) return 'fa-regular fa-file-pdf text-rose-600';
-      if (/\.(xlsx?|csv)$/i.test(name)) return 'fa-regular fa-file-excel text-emerald-600';
-      if (/\.(hwp|hwpx|docx?)$/i.test(name)) return 'fa-regular fa-file-word text-blue-600';
-      return 'fa-brands fa-google-drive text-sky-600';
+    function extractGoogleDriveFileId(url) {
+      if (!url) return '';
+      const str = String(url);
+      const m1 = str.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (m1) return m1[1];
+      const m2 = str.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (m2) return m2[1];
+      return '';
     }
 
     function getGoogleDrivePreviewSrc(item) {
       if (item.previewDataUrl) return item.previewDataUrl;
-      const url = String(item.url || '');
-      const idMatch = url.match(/\/d\/([a-zA-Z0-9_-]+)/) || url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-      if (idMatch && idMatch[1]) {
-        return `https://drive.google.com/thumbnail?id=${idMatch[1]}&sz=w1000`;
-      }
-      return url;
+      const id = extractGoogleDriveFileId(item.url);
+      if (id) return `https://drive.google.com/thumbnail?id=${id}&sz=w800`;
+      return item.url;
     }
 
-    document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        updateNotifyButtonUI();
-        if (settings.gasUrl) fetchFromSheet(true);
-        checkDeadlineNotifications(false);
-      }
-    });
-
-    window.addEventListener('focus', () => {
-      if (settings.gasUrl) fetchFromSheet(true);
-    });
-
-    if ('serviceWorker' in navigator) {
-      window.addEventListener('load', () => {
-        navigator.serviceWorker.register('./sw.js').catch(() => {});
-      });
+    function getFileIconClass(item) {
+      const target = `${item.fileName || ''} ${item.label || ''} ${item.mimeType || ''}`.toLowerCase();
+      if (isImageDriveItem(item)) return 'fa-regular fa-file-image text-emerald-600';
+      if (target.includes('.pdf') || target.includes('pdf')) return 'fa-regular fa-file-pdf text-rose-600';
+      if (target.includes('.xls') || target.includes('.csv') || target.includes('sheet')) return 'fa-regular fa-file-excel text-green-600';
+      if (target.includes('.hwp') || target.includes('.doc')) return 'fa-regular fa-file-word text-blue-600';
+      return 'fa-solid fa-paperclip text-sky-600';
     }
 
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -564,90 +583,176 @@
       }
     });
 
+    function isKakaoTalkInApp() {
+      return /KAKAOTALK/i.test(navigator.userAgent || '');
+    }
+
+    function isIOSDevice() {
+      return /iPhone|iPad|iPod/i.test(navigator.userAgent || '');
+    }
+
+    function isAndroidDevice() {
+      return /Android/i.test(navigator.userAgent || '');
+    }
+
+    function initKakaoInAppHelper() {
+      const btn = document.getElementById('installAppBtn');
+      if (btn && (isIOSDevice() || isAndroidDevice() || isKakaoTalkInApp())) {
+        btn.classList.remove('hidden');
+        btn.classList.add('flex');
+      }
+
+      if (!isKakaoTalkInApp()) return;
+
+      const banner = document.getElementById('kakaoInAppBanner');
+      const bannerText = document.getElementById('kakaoBannerText');
+      const extBtn = document.getElementById('kakaoExternalBtn');
+      const modalWarn = document.getElementById('installKakaoWarningBox');
+
+      if (banner) banner.classList.remove('hidden');
+      if (modalWarn) modalWarn.classList.remove('hidden');
+
+      if (isAndroidDevice()) {
+        if (bannerText) bannerText.textContent = '안드로이드 외부 브라우저(삼성인터넷/크롬)로 이동하면 바로 앱으로 설치됩니다.';
+        if (extBtn) extBtn.textContent = '외부 브라우저로 자동 이동';
+        setTimeout(() => {
+          openInExternalBrowser();
+        }, 400);
+      } else if (isIOSDevice()) {
+        if (bannerText) bannerText.textContent = '아이폰은 우측 하단 [⋮] → [Safari로 열기] 후 [공유(□↑) → 홈 화면에 추가]를 눌러주세요!';
+        if (extBtn) extBtn.textContent = 'Safari 열기 안내';
+      }
+    }
+
+    function openInExternalBrowser() {
+      const currentUrl = window.location.href;
+      if (isAndroidDevice()) {
+        const cleanUrl = currentUrl.replace(/^https?:\/\//i, '');
+        const scheme = window.location.protocol === 'https:' ? 'https' : 'http';
+        window.location.href = `intent://${cleanUrl}#Intent;scheme=${scheme};action=android.intent.action.VIEW;end`;
+      } else if (isIOSDevice()) {
+        openInstallGuideModal();
+      } else {
+        window.open(currentUrl, '_blank');
+      }
+    }
+
+    function copyCurrentPageUrl() {
+      const url = window.location.href;
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(url).then(() => {
+          showToast('페이지 주소가 복사되었습니다. 브라우저 주소창에 붙여넣어 주세요!');
+        }).catch(() => fallbackCopyUrl(url));
+      } else {
+        fallbackCopyUrl(url);
+      }
+    }
+
+    function fallbackCopyUrl(url) {
+      const ta = document.createElement('textarea');
+      ta.value = url;
+      ta.style.position = 'fixed';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('페이지 주소가 복사되었습니다!');
+      } catch (e) {
+        showToast('주소 복사에 실패했습니다.');
+      }
+      document.body.removeChild(ta);
+    }
+
     async function triggerAppInstall() {
+      if (isKakaoTalkInApp()) {
+        if (isAndroidDevice()) {
+          openInExternalBrowser();
+        } else {
+          openInstallGuideModal();
+        }
+        return;
+      }
       if (deferredInstallPrompt) {
         deferredInstallPrompt.prompt();
         await deferredInstallPrompt.userChoice;
         deferredInstallPrompt = null;
         document.getElementById('installAppBtn').classList.add('hidden');
       } else {
-        alert('아이폰(Safari)에서는 하단 [공유 버튼(□↑)] → [홈 화면에 추가]를 누르시면 앱으로 설치됩니다.');
+        openInstallGuideModal();
       }
     }
 
-    async function requestAppNotificationPermission() {
+    function openInstallGuideModal() {
+      const modal = document.getElementById('installGuideModal');
+      if (!modal) return;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeInstallGuideModal() {
+      const modal = document.getElementById('installGuideModal');
+      if (!modal) return;
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function requestAppNotificationPermission() {
       if (!('Notification' in window)) {
-        alert('이 브라우저에서는 알림을 지원하지 않습니다. 아이폰은 Safari에서 [홈 화면에 추가] 후 실행해 주세요.');
+        showToast('이 기기에서는 알림을 지원하지 않습니다.');
         return;
       }
-      const perm = await Notification.requestPermission();
-      updateNotifyButtonUI();
-      if (perm === 'granted') {
-        showToast('스마트폰 알림이 활성화되었습니다!');
-        checkDeadlineNotifications(true);
-      } else {
-        alert('기기 설정에서 알림 권한을 허용해 주셔야 알림창에 표시됩니다.');
-      }
-    }
-
-    function updateNotifyButtonUI() {
-      const btn = document.getElementById('notifyPermBtn');
-      if (!btn || !('Notification' in window)) return;
-      if (Notification.permission === 'granted') {
-        btn.className = 'p-2 sm:px-2 sm:py-1.5 text-xs font-semibold bg-indigo-50 text-indigo-700 rounded-lg transition flex items-center gap-1';
-        btn.innerHTML = '<i class="fa-solid fa-bell text-indigo-600"></i><span class="hidden md:inline">알림 ON</span>';
-      }
-    }
-
-    async function checkDeadlineNotifications(forceTest = false) {
-      if (!('Notification' in window) || Notification.permission !== 'granted') return;
-
-      const todayKey = toDateStr(new Date());
-      const notifiedKey = 'ws_notified_date_' + todayKey;
-      if (!forceTest && localStorage.getItem(notifiedKey)) return;
-
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const urgent = [];
-
-      tasks.forEach(t => {
-        if (t.status === '완료' || !t.endDate) return;
-        const parsed = parseDateSafe(t.endDate);
-        if (!parsed) return;
-        const diff = Math.round((parsed - today) / (1000 * 60 * 60 * 24));
-        if (diff === 2) urgent.push(`[마감 이틀 전] ${t.title}`);
-        else if (diff === 0) urgent.push(`[오늘 마감] ${t.title}`);
-        else if (diff < 0) urgent.push(`[기한 지남] ${t.title}`);
+      Notification.requestPermission().then(perm => {
+        if (perm === 'granted') {
+          showToast('스마트폰 알림이 활성화되었습니다.');
+        } else {
+          showToast('브라우저 설정에서 알림을 허용해 주세요.');
+        }
       });
+    }
 
-      if (urgent.length > 0) {
-        const reg = await navigator.serviceWorker.getRegistration();
-        const title = `봉사회장단 업무 알림 (${urgent.length}건)`;
-        const options = {
-          body: urgent.slice(0, 3).join('\n'),
-          tag: 'volunteer-deadline-' + todayKey
-        };
-        if (reg && reg.showNotification) reg.showNotification(title, options);
-        else new Notification(title, options);
-        localStorage.setItem(notifiedKey, '1');
-      } else if (forceTest) {
-        const reg = await navigator.serviceWorker.getRegistration();
-        const options = { body: '현재 마감 임박 업무가 없습니다. 알림이 정상 작동합니다.' };
-        if (reg && reg.showNotification) reg.showNotification('봉사회장단 알림 테스트', options);
-        else new Notification('봉사회장단 알림 테스트', options);
+    window.addEventListener('DOMContentLoaded', async () => {
+      initKakaoInAppHelper();
+      initRequesterModalSelect();
+      loadSettings();
+      loadLocalTasks();
+      renderRequesterFilterBar();
+      renderMemberFilterBar();
+      setCategoryFilter('ALL');
+      setViewMode('LIST');
+      updateEmbeddedCalendar();
+      updateSharedDriveRootButton();
+
+      if (settings.gasUrl) {
+        await fetchFromSheet(true);
+        startAutoSync();
       }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (!document.hidden && settings.gasUrl) {
+        fetchFromSheet(true);
+      }
+    });
+    window.addEventListener('focus', () => {
+      if (settings.gasUrl) {
+        fetchFromSheet(true);
+      }
+    });
+
+    function initRequesterModalSelect() {
+      const reqSelect = document.getElementById('inputRequester');
+      reqSelect.innerHTML = `<option value="">요청자 선택 (선택사항)</option>` +
+        ALL_MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
     }
 
     function loadSettings() {
       try {
-        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
-        settings.gasUrl = saved.gasUrl || DEFAULT_GAS_URL || '';
-        settings.sharedDriveUrl = saved.sharedDriveUrl || DEFAULT_SHARED_DRIVE_URL || '';
-        settings.gcalEmbedUrl = saved.gcalEmbedUrl || DEFAULT_GCAL_EMBED_URL || '';
+        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY));
+        if (saved) settings = { ...settings, ...saved };
+        if (!settings.gasUrl) settings.gasUrl = DEFAULT_GAS_URL;
       } catch (e) {}
       updateSyncBadge();
-      updateEmbeddedCalendar();
-      updateSharedDriveRootButton();
     }
 
     function updateSharedDriveRootButton() {
@@ -664,103 +769,21 @@
 
     function loadLocalTasks() {
       try {
-        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
-        if (Array.isArray(saved) && saved.length > 0) {
+        const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
+        if (Array.isArray(saved)) {
           tasks = saved;
-        } else {
-          tasks = [];
-          saveLocalTasks();
+          return;
         }
-      } catch (e) {
-        tasks = [];
-      }
+      } catch (e) {}
+      tasks = [];
     }
 
     function saveLocalTasks() {
-      const sanitized = tasks.map(t => ({
-        ...t,
-        driveLinks: Array.isArray(t.driveLinks)
-          ? t.driveLinks.map(({ previewDataUrl, ...rest }) => rest)
-          : []
-      }));
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(sanitized));
-    }
-
-    async function fetchFromSheet(silent = false) {
-      if (!settings.gasUrl || isSyncingNow) return;
-      isSyncingNow = true;
-      const refreshIcon = document.querySelector('#refreshBtn i');
-      refreshIcon.classList.add('fa-spin');
-      try {
-        const sep = settings.gasUrl.includes('?') ? '&' : '?';
-        const res = await fetch(`${settings.gasUrl}${sep}_t=${Date.now()}`, { cache: 'no-store' });
-        const data = await res.json();
-        if (data.ok && Array.isArray(data.tasks)) {
-          tasks = data.tasks;
-          saveLocalTasks();
-          renderAll();
-          updateSyncBadge('synced');
-          const now = new Date();
-          document.getElementById('lastUpdatedText').textContent =
-            `동기화 ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-          if (!silent) showToast('구글 시트와 동기화되었습니다.');
-        } else {
-          updateSyncBadge('error');
-          if (!silent) showToast('시트 오류: ' + (data.error || '데이터 형식 확인 필요'));
-        }
-      } catch (err) {
-        updateSyncBadge('error');
-        if (!silent) showToast('구글 시트 연결에 실패했습니다.');
-      } finally {
-        isSyncingNow = false;
-        refreshIcon.classList.remove('fa-spin');
-      }
-    }
-
-    async function manualRefresh() {
-      if (!settings.gasUrl) {
-        showToast('연동 설정에서 Apps Script URL을 먼저 등록해 주세요.');
-        openSettingsModal();
-        return;
-      }
-      await fetchFromSheet(false);
-    }
-
-    async function syncTaskToSheet(action, payload) {
-      if (!settings.gasUrl) return;
-      updateSyncBadge('syncing');
-      try {
-        const cleanPayload = payload.task ? {
-          task: {
-            ...payload.task,
-            driveLinks: Array.isArray(payload.task.driveLinks)
-              ? payload.task.driveLinks.map(({ previewDataUrl, ...rest }) => rest)
-              : []
-          }
-        } : payload;
-
-        const res = await fetch(settings.gasUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({ action, ...cleanPayload })
-        });
-        const data = await res.json();
-        if (data.ok) {
-          updateSyncBadge('synced');
-          await fetchFromSheet(true);
-        } else {
-          updateSyncBadge('error');
-          showToast('시트 저장 오류: ' + (data.error || ''));
-        }
-      } catch (e) {
-        updateSyncBadge('error');
-        showToast('시트 저장 중 네트워크 오류가 발생했습니다.');
-      }
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks));
     }
 
     function updateSyncBadge(state) {
       const badge = document.getElementById('syncStatusBadge');
-      if (!badge) return;
       if (!settings.gasUrl) {
         badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 shrink-0';
         badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>로컬 모드';
@@ -774,302 +797,294 @@
         badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>연결 오류';
       } else {
         badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 shrink-0';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>양방향 연동됨';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>실시간 연동';
+      }
+    }
+
+    function startAutoSync() {
+      if (syncTimer) clearInterval(syncTimer);
+      syncTimer = setInterval(() => {
+        const modalOpen = !document.getElementById('taskModal').classList.contains('hidden');
+        if (!document.hidden && !modalOpen && !isSyncingNow && settings.gasUrl) {
+          fetchFromSheet(true);
+        }
+      }, 15000);
+    }
+
+    async function manualRefresh() {
+      if (!settings.gasUrl) {
+        openSettingsModal();
+        return;
+      }
+      const icon = document.querySelector('#refreshBtn i');
+      icon.classList.add('fa-spin');
+      await fetchFromSheet(false);
+      setTimeout(() => icon.classList.remove('fa-spin'), 400);
+    }
+
+    async function fetchFromSheet(silent = false) {
+      if (!settings.gasUrl || isSyncingNow) return;
+      isSyncingNow = true;
+      if (!silent) updateSyncBadge('syncing');
+
+      try {
+        const sep = settings.gasUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${settings.gasUrl}${sep}_t=${Date.now()}`, { cache: 'no-store' });
+        const data = await res.json();
+        if (data.ok && Array.isArray(data.tasks)) {
+          tasks = data.tasks;
+          saveLocalTasks();
+          renderAll();
+          updateSyncBadge('synced');
+          const now = new Date();
+          document.getElementById('lastUpdatedText').textContent = `동기화 ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+          if (!silent) showToast('최신 업무를 불러왔습니다.');
+        } else {
+          updateSyncBadge('error');
+        }
+      } catch (err) {
+        updateSyncBadge('error');
+        if (!silent) showToast('시트 연결에 실패했습니다.');
+      } finally {
+        isSyncingNow = false;
+      }
+    }
+
+    async function syncTaskToSheet(action, payload) {
+      if (!settings.gasUrl) return;
+      updateSyncBadge('syncing');
+      try {
+        const res = await fetch(settings.gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, ...payload })
+        });
+        const data = await res.json();
+        if (data.ok) {
+          updateSyncBadge('synced');
+          await fetchFromSheet(true);
+        } else {
+          updateSyncBadge('error');
+        }
+      } catch (err) {
+        updateSyncBadge('error');
       }
     }
 
     function setCategoryFilter(cat) {
       currentCategory = cat;
-      if (cat === '봉사회장단') {
-        currentRequester = 'ALL';
-      }
+      ['ALL', '전도인실', '봉사회장단'].forEach(c => {
+        const btn = document.getElementById(`catTab-${c}`);
+        btn.className = c === cat
+          ? 'px-2.5 sm:px-3 py-1 rounded-md text-xs sm:text-sm font-bold bg-white text-indigo-700 shadow-xs transition'
+          : 'px-2.5 sm:px-3 py-1 rounded-md text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition';
+      });
       renderAll();
     }
 
-    function setRequesterFilter(req) {
-      currentRequester = (currentRequester === req && req !== 'ALL') ? 'ALL' : req;
+    function setRequesterFilter(reqName) {
+      currentRequester = reqName;
+      renderRequesterFilterBar();
       renderAll();
     }
 
-    function isMemberAssignedToTask(task, member) {
-      if ((task.assignees || []).includes(member)) return true;
-      return (task.subtasks || []).some(st => normalizeSubtaskAssignees(st).includes(member));
+    function renderRequesterFilterBar() {
+      const bar = document.getElementById('requesterFilterBar');
+      const allBtn = `<button onclick="setRequesterFilter('ALL')" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${currentRequester === 'ALL' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">전체</button>`;
+      const memberBtns = ALL_MEMBERS.map(m => {
+        const active = currentRequester === m;
+        const colorCls = getMemberBadgeClass(m, active);
+        return `<button onclick="setRequesterFilter('${m}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${colorCls}">${m}</button>`;
+      }).join('');
+      bar.innerHTML = allBtn + memberBtns;
     }
 
     function setMemberFilter(member) {
-      currentMember = (currentMember === member && member !== 'ALL') ? 'ALL' : member;
+      currentMember = member;
+      renderMemberFilterBar();
       renderAll();
+    }
+
+    function renderMemberFilterBar() {
+      const bar = document.getElementById('memberFilterBar');
+      const allBtn = `<button onclick="setMemberFilter('ALL')" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${currentMember === 'ALL' ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'}">전체</button>`;
+      const memberBtns = ALL_MEMBERS.map(m => {
+        const active = currentMember === m;
+        const colorCls = getMemberBadgeClass(m, active);
+        return `<button onclick="setMemberFilter('${m}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition ${colorCls}">${m}</button>`;
+      }).join('');
+      bar.innerHTML = allBtn + memberBtns;
     }
 
     function toggleImportantOnly() {
       importantOnly = !importantOnly;
+      const btn = document.getElementById('importantFilterBtn');
+      btn.className = importantOnly
+        ? 'px-2.5 py-1 rounded-lg text-xs font-bold border border-amber-400 bg-amber-100 text-amber-900 transition flex items-center gap-1'
+        : 'px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-amber-50 transition flex items-center gap-1';
       renderAll();
     }
 
     function setViewMode(mode) {
-      currentView = mode;
+      viewMode = mode;
+      ['LIST', 'CALENDAR'].forEach(m => {
+        const btn = document.getElementById(`viewBtn-${m}`);
+        btn.className = m === mode
+          ? 'px-2 py-1 rounded-md text-xs font-bold bg-white text-slate-900 shadow-xs transition'
+          : 'px-2 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition';
+      });
       document.getElementById('listViewSection').classList.toggle('hidden', mode !== 'LIST');
       document.getElementById('calendarViewSection').classList.toggle('hidden', mode !== 'CALENDAR');
-      renderAll();
+      if (mode === 'CALENDAR') renderCalendar();
     }
 
     function toggleCompletedSection() {
       completedCollapsed = !completedCollapsed;
       document.getElementById('completedTaskList').classList.toggle('hidden', completedCollapsed);
-      document.getElementById('completedChevron').style.transform = completedCollapsed ? 'rotate(-90deg)' : 'rotate(0deg)';
+      document.getElementById('completedChevron').classList.toggle('-rotate-90', completedCollapsed);
     }
 
-    function renderAll() {
-      updateTabStyles();
-      renderRequesterFilterBar();
-      renderMemberFilterBar();
-
-      const searchVal = document.getElementById('searchInput').value.trim().toLowerCase();
+    function getFilteredTasks() {
+      const keyword = document.getElementById('searchInput').value.trim().toLowerCase();
       const statusVal = document.getElementById('statusFilter').value;
 
-      const activeAll = tasks.filter(t => t.status !== '완료');
-      document.getElementById('catCount-ALL').textContent = activeAll.length;
-      document.getElementById('catCount-전도인실').textContent = activeAll.filter(t => t.category === '전도인실').length;
-      document.getElementById('catCount-봉사회장단').textContent = activeAll.filter(t => t.category === '봉사회장단').length;
-
-      const filtered = tasks.filter(t => {
+      return tasks.filter(t => {
         if (currentCategory !== 'ALL' && t.category !== currentCategory) return false;
         if (currentRequester !== 'ALL' && (t.requester || '') !== currentRequester) return false;
         if (currentMember !== 'ALL' && !isMemberAssignedToTask(t, currentMember)) return false;
         if (importantOnly && !t.important) return false;
         if (statusVal === 'ACTIVE' && t.status === '완료') return false;
         if (statusVal !== 'ALL' && statusVal !== 'ACTIVE' && t.status !== statusVal) return false;
-        if (searchVal) {
-          const driveStr = (t.driveLinks || []).map(d => d.label || '').join(' ');
-          const subStr = (t.subtasks || []).map(s => `${s.title} ${normalizeSubtaskAssignees(s).join(' ')} ${normalizeSubtaskStatus(s)}`).join(' ');
-          const hay = `${t.title} ${t.requester || ''} ${t.notes} ${driveStr} ${subStr} ${(t.assignees || []).join(' ')} ${t.category}`.toLowerCase();
-          if (!hay.includes(searchVal)) return false;
+
+        if (keyword) {
+          const subText = Array.isArray(t.subtasks)
+            ? t.subtasks.map(s => `${s.title} ${normalizeSubtaskAssignees(s).join(' ')} ${normalizeSubtaskStatus(s)}`).join(' ')
+            : '';
+          const driveText = Array.isArray(t.driveLinks) ? t.driveLinks.map(l => l.label).join(' ') : '';
+          const inText = `${t.title} ${t.requester || ''} ${t.notes || ''} ${(t.assignees || []).join(' ')} ${subText} ${driveText}`.toLowerCase();
+          if (!inText.includes(keyword)) return false;
         }
         return true;
       });
+    }
 
-      const sortFn = (a, b) => {
+    function updateCounters() {
+      const activeTasks = tasks.filter(t => t.status !== '완료');
+      document.getElementById('catCount-ALL').textContent = activeTasks.length;
+      document.getElementById('catCount-전도인실').textContent = activeTasks.filter(t => t.category === '전도인실').length;
+      document.getElementById('catCount-봉사회장단').textContent = activeTasks.filter(t => t.category === '봉사회장단').length;
+    }
+
+    function renderAll() {
+      updateCounters();
+      const filtered = getFilteredTasks();
+      const activeList = filtered.filter(t => t.status !== '완료').sort((a, b) => {
         if (Boolean(a.important) !== Boolean(b.important)) return a.important ? -1 : 1;
-        return (a.endDate || '9999-12-31').localeCompare(b.endDate || '9999-12-31');
-      };
-
-      const activeList = filtered.filter(t => t.status !== '완료').sort(sortFn);
-      const completedList = filtered.filter(t => t.status === '완료').sort((a, b) => (b.endDate || '').localeCompare(a.endDate || ''));
+        return toIsoInputDate(a.endDate).localeCompare(toIsoInputDate(b.endDate));
+      });
+      const completedList = filtered.filter(t => t.status === '완료').sort((a, b) => toIsoInputDate(b.endDate).localeCompare(toIsoInputDate(a.endDate)));
 
       document.getElementById('activeCountBadge').textContent = activeList.length;
       document.getElementById('completedCountBadge').textContent = completedList.length;
-      document.getElementById('summaryCounter').textContent = `진행 ${activeList.length}건 · 완료 ${completedList.length}건`;
+      document.getElementById('summaryCounter').textContent = `진행중 ${activeList.length}건 · 완료 ${completedList.length}건`;
 
-      renderTaskRows('activeTaskList', activeList, '표시할 진행 중인 업무가 없습니다.');
-      renderTaskRows('completedTaskList', completedList, '완료된 업무가 없습니다.');
+      const activeBox = document.getElementById('activeTaskList');
+      activeBox.innerHTML = activeList.length === 0
+        ? `<div class="py-10 text-center text-xs sm:text-sm text-slate-400">표시할 진행 중인 업무가 없습니다.</div>`
+        : activeList.map(t => renderTaskRow(t, false)).join('');
 
-      if (currentView === 'CALENDAR') {
-        renderCalendar();
-      }
+      const completedBox = document.getElementById('completedTaskList');
+      completedBox.innerHTML = completedList.length === 0
+        ? `<div class="py-6 text-center text-xs text-slate-400">완료된 업무가 없습니다.</div>`
+        : completedList.map(t => renderTaskRow(t, true)).join('');
+
+      if (viewMode === 'CALENDAR') renderCalendar();
     }
 
-    function updateTabStyles() {
-      ['ALL', '전도인실', '봉사회장단'].forEach(cat => {
-        const el = document.getElementById(`catTab-${cat}`);
-        if (currentCategory === cat) {
-          el.className = 'px-2.5 sm:px-3 py-1 rounded-md text-xs sm:text-sm font-bold bg-white text-indigo-700 shadow-xs transition';
-        } else {
-          el.className = 'px-2.5 sm:px-3 py-1 rounded-md text-xs sm:text-sm font-medium text-slate-600 hover:text-slate-900 transition';
-        }
-      });
+    function renderTaskRow(t, isDone) {
+      const catBadge = t.category === '전도인실'
+        ? 'bg-teal-50 text-teal-700 border-teal-200'
+        : 'bg-indigo-50 text-indigo-700 border-indigo-200';
 
-      document.getElementById('requesterFilterRow').classList.toggle('hidden', currentCategory === '봉사회장단');
+      const statusStyles = {
+        '대기': 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100',
+        '시작': 'bg-slate-100 text-slate-700 border-slate-200 hover:bg-slate-200',
+        '준비': 'bg-blue-50 text-blue-700 border-blue-200 hover:bg-blue-100',
+        '완료': 'bg-emerald-50 text-emerald-700 border-emerald-200 hover:bg-emerald-100'
+      };
+      const stClass = statusStyles[t.status] || statusStyles['대기'];
+      const period = `${formatShortDate(t.startDate)} - ${formatShortDate(t.endDate)}`;
+      const assigneesText = (t.assignees && t.assignees.length) ? t.assignees.join(', ') : '미지정';
+      const starClass = t.important ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star text-slate-300 hover:text-amber-400';
 
-      const impBtn = document.getElementById('importantFilterBtn');
-      impBtn.className = importantOnly
-        ? 'px-2.5 py-1 rounded-lg text-xs font-bold border border-amber-400 bg-amber-50 text-amber-800 transition flex items-center gap-1'
-        : 'px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-amber-50 transition flex items-center gap-1';
+      const subtasks = Array.isArray(t.subtasks) ? t.subtasks : [];
+      const subDoneCount = subtasks.filter(s => normalizeSubtaskStatus(s) === '완료').length;
+      const subSummaryHtml = subtasks.length > 0 ? `
+        <div class="mt-1.5 flex flex-wrap items-center gap-1">
+          <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[11px] font-bold">
+            <i class="fa-solid fa-list-check text-[10px]"></i>소업무 ${subDoneCount}/${subtasks.length}
+          </span>
+          ${subtasks.map(s => {
+            const st = normalizeSubtaskStatus(s);
+            const whoList = normalizeSubtaskAssignees(s);
+            const chipStyle = st === '완료'
+              ? 'bg-emerald-50 text-emerald-700 border-emerald-200 line-through opacity-75'
+              : st === '준비'
+                ? 'bg-blue-50 text-blue-700 border-blue-200'
+                : st === '대기'
+                  ? 'bg-amber-50 text-amber-800 border-amber-200'
+                  : 'bg-slate-100 text-slate-700 border-slate-200';
+            const whoText = whoList.length > 0 ? `(${whoList.join(', ')})` : '';
+            return `<span class="px-1.5 py-0.5 rounded border text-[11px] ${chipStyle}">[${st}] ${escapeHtml(s.title)}${whoText}</span>`;
+          }).join('')}
+        </div>
+      ` : '';
 
-      ['LIST', 'CALENDAR'].forEach(v => {
-        const btn = document.getElementById(`viewBtn-${v}`);
-        btn.className = currentView === v
-          ? 'px-2 py-1 rounded-md text-xs font-bold bg-white text-slate-900 shadow-xs transition'
-          : 'px-2 py-1 rounded-md text-xs font-medium text-slate-600 hover:text-slate-900 transition';
-      });
-    }
-
-    function renderRequesterFilterBar() {
-      const container = document.getElementById('requesterFilterBar');
-      const activeTasks = tasks.filter(t => t.status !== '완료' && (currentCategory === 'ALL' || t.category === currentCategory));
-
-      let html = `
-        <button onclick="setRequesterFilter('ALL')" class="px-2.5 py-1 rounded-full text-xs font-semibold transition ${
-          currentRequester === 'ALL' ? 'bg-slate-800 text-white' : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-100'
-        }">전체</button>
-      `;
-
-      ALL_MEMBERS.forEach(r => {
-        const count = activeTasks.filter(t => (t.requester || '') === r).length;
-        const isSelected = currentRequester === r;
-        const colorCls = getMemberBadgeClass(r, isSelected);
-        html += `
-          <button onclick="setRequesterFilter('${r}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition flex items-center gap-1 ${colorCls}">
-            <span>${r}</span>
-            <span class="text-[10px] px-1.5 rounded-full ${isSelected ? 'bg-white/25 text-white' : 'bg-white/80 text-slate-600'}">${count}</span>
-          </button>
-        `;
-      });
-      container.innerHTML = html;
-    }
-
-    function renderMemberFilterBar() {
-      const container = document.getElementById('memberFilterBar');
-      const activeTasks = tasks.filter(t => t.status !== '완료' && (currentCategory === 'ALL' || t.category === currentCategory));
-
-      let html = `
-        <button onclick="setMemberFilter('ALL')" class="px-2.5 py-1 rounded-full text-xs font-semibold transition ${
-          currentMember === 'ALL' ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
-        }">전체</button>
-      `;
-
-      ALL_MEMBERS.forEach(m => {
-        const count = activeTasks.filter(t => isMemberAssignedToTask(t, m)).length;
-        const isSelected = currentMember === m;
-        const colorCls = getMemberBadgeClass(m, isSelected);
-        html += `
-          <button onclick="setMemberFilter('${m}')" class="px-2.5 py-1 rounded-full text-xs font-semibold border transition flex items-center gap-1 ${colorCls}">
-            <span>${m}</span>
-            <span class="text-[10px] px-1.5 rounded-full ${isSelected ? 'bg-white/25 text-white' : 'bg-white/80 text-slate-600'}">${count}</span>
-          </button>
-        `;
-      });
-      container.innerHTML = html;
-    }
-
-    function renderTaskRows(containerId, list, emptyMsg) {
-      const container = document.getElementById(containerId);
-      if (list.length === 0) {
-        container.innerHTML = `<div class="py-8 text-center text-xs text-slate-400">${emptyMsg}</div>`;
-        return;
-      }
-
-      container.innerHTML = list.map(t => {
-        const isDone = t.status === '완료';
-        const ddayInfo = getDdayBadge(t.endDate, isDone);
-        const catBadge = t.category === '전도인실'
-          ? `<span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-teal-50 text-teal-700 border border-teal-200 shrink-0">전도인실</span>`
-          : `<span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">회장단</span>`;
-
-        const statusStyle = {
-          '대기': 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100',
-          '시작': 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200',
-          '준비': 'bg-blue-50 text-blue-700 border-blue-300 hover:bg-blue-100',
-          '완료': 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
-        }[t.status] || 'bg-amber-50 text-amber-800';
-        const rowBg = isDone
-          ? 'bg-slate-50/50 hover:bg-slate-100/70'
-          : (t.important ? 'bg-amber-50/40 hover:bg-amber-50/80' : 'bg-white hover:bg-slate-50');
-
-        const periodText = `${formatShortDate(t.startDate)} - ${formatShortDate(t.endDate)}`;
-        const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
-        const subDoneCount = subs.filter(s => normalizeSubtaskStatus(s) === '완료').length;
-
-        const baseAssignees = Array.isArray(t.assignees) ? [...t.assignees] : [];
-        subs.forEach(s => {
-          normalizeSubtaskAssignees(s).forEach(person => {
-            if (person && !baseAssignees.includes(person)) {
-              baseAssignees.push(person);
-            }
-          });
-        });
-        const assigneeText = baseAssignees.length > 0 ? baseAssignees.join(', ') : '미지정';
-
-        const requesterBadge = t.requester
-          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold border shrink-0 ${
-              isBoardMember(t.requester) ? 'bg-blue-50 text-blue-800 border-blue-200' : 'bg-pink-50 text-pink-800 border-pink-200'
-            }">요청:${escapeHtml(t.requester)}</span>`
-          : '';
-
-        const hasNoteOrLog = (t.notes && t.notes.trim()) || (t.logs && t.logs.length > 0);
-        const links = Array.isArray(t.driveLinks) ? t.driveLinks : [];
-
-        let driveQuickBtn = '';
-        if (links.length === 1) {
-          driveQuickBtn = `
-            <a href="${escapeHtml(links[0].url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="${escapeHtml(links[0].label || '구글 드라이브 자료 열기')}" class="px-2 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition">
-              <i class="fa-brands fa-google-drive text-[11px]"></i>
-              <span class="max-w-[84px] truncate">${escapeHtml(links[0].label || '자료')}</span>
+      const driveLinks = Array.isArray(t.driveLinks) ? t.driveLinks : [];
+      const driveSummaryHtml = driveLinks.length > 0 ? `
+        <div class="mt-1.5 flex flex-wrap items-center gap-1.5" onclick="event.stopPropagation()">
+          ${driveLinks.map(l => `
+            <a href="${escapeHtml(l.url)}" target="_blank" rel="noopener" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-semibold transition">
+              <i class="${getFileIconClass(l)} text-[10px]"></i>
+              <span>${escapeHtml(l.label)}</span>
             </a>
-          `;
-        } else if (links.length > 1) {
-          driveQuickBtn = `
-            <a href="${escapeHtml(links[0].url)}" target="_blank" rel="noopener" onclick="event.stopPropagation()" title="첫 번째 자료 바로 열기 (총 ${links.length}개 연결됨)" class="px-2 py-0.5 rounded-md bg-sky-50 hover:bg-sky-100 text-sky-700 border border-sky-200 text-[11px] font-bold inline-flex items-center gap-1 shrink-0 transition">
-              <i class="fa-brands fa-google-drive text-[11px]"></i>
-              <span>자료 ${links.length}</span>
-            </a>
-          `;
-        }
+          `).join('')}
+        </div>
+      ` : '';
 
-        const subBadge = subs.length > 0
-          ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">소업무 ${subDoneCount}/${subs.length}</span>`
-          : '';
+      const reqBadgeHtml = t.requester
+        ? `<span class="px-1.5 py-0.5 rounded text-[11px] font-bold border ${getMemberBadgeClass(t.requester, false)} shrink-0">요청: ${escapeHtml(t.requester)}</span>`
+        : '';
 
-        return `
-          <div onclick="openTaskModal('${t.id}')" class="px-3 sm:px-4 py-2.5 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-3 cursor-pointer transition ${rowBg}">
-            <!-- 윗줄(모바일) / 좌측(PC): 별표 + 구분 + 날짜 + 모바일 상태버튼 -->
-            <div class="flex items-center justify-between sm:justify-start gap-2 sm:gap-3 shrink-0">
-              <div class="flex items-center gap-2 sm:gap-2.5 min-w-0">
-                <button type="button" onclick="event.stopPropagation(); toggleTaskImportant('${t.id}')" title="중요 업무 표시" class="p-0.5 sm:p-1 rounded hover:bg-amber-100/70 transition shrink-0">
-                  <i class="${t.important ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star text-slate-300 hover:text-amber-400'} text-sm"></i>
-                </button>
-                ${catBadge}
-                <div class="flex items-center gap-1.5 sm:w-[168px]">
-                  <span class="text-[11px] sm:text-xs font-mono text-slate-500 tracking-tight whitespace-nowrap">${periodText}</span>
-                  ${ddayInfo}
-                </div>
-              </div>
-              <button type="button" onclick="event.stopPropagation(); cycleTaskStatus('${t.id}')" title="클릭하여 상태 변경" class="sm:hidden px-2.5 py-0.5 rounded-md border text-[11px] font-bold transition shrink-0 ${statusStyle}">
-                ${t.status}
+      return `
+        <div onclick="openTaskModal('${t.id}')" class="px-3.5 sm:px-4 py-3 hover:bg-slate-50/90 transition cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2 ${isDone ? 'opacity-70' : ''}">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-start gap-2">
+              <button onclick="event.stopPropagation(); toggleTaskImportant('${t.id}')" title="중요 표시 전환" class="text-sm shrink-0 p-1 -m-1 mt-0.5">
+                <i class="${starClass}"></i>
               </button>
-            </div>
-
-            <!-- 아랫줄(모바일) / 가운데(PC): 업무 제목 + 배지 + 드라이브 자료 -->
-            <div class="flex-1 min-w-0 pl-6 sm:pl-0 flex flex-col sm:flex-row sm:items-center gap-1.5 sm:gap-2">
-              <div class="min-w-0 flex-1 flex items-center gap-1.5">
-                <span class="text-[13px] sm:text-sm font-semibold truncate ${isDone ? 'line-through text-slate-400' : 'text-slate-900'}">${escapeHtml(t.title)}</span>
-                ${hasNoteOrLog ? '<i class="fa-regular fa-file-lines text-[11px] text-slate-400 shrink-0" title="세부 메모/기록 있음"></i>' : ''}
-              </div>
-              <div class="flex items-center gap-1.5 flex-wrap shrink-0">
-                ${requesterBadge}
-                ${subBadge}
-                ${driveQuickBtn}
-                <span class="md:hidden inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-medium max-w-[160px] truncate">
-                  <i class="fa-regular fa-user text-[9px] text-slate-400"></i>
-                  <span class="truncate">${escapeHtml(assigneeText)}</span>
-                </span>
+              <div class="flex flex-wrap items-center gap-1.5 min-w-0 flex-1">
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold border ${catBadge} shrink-0">${t.category}</span>
+                ${reqBadgeHtml}
+                <span class="text-xs font-mono font-semibold text-slate-500 shrink-0">기간 : ${period}</span>
+                <span class="font-bold text-slate-900 text-sm break-keep ${isDone ? 'line-through text-slate-500' : ''}">${escapeHtml(t.title)}</span>
               </div>
             </div>
-
-            <!-- 우측(PC): 상태 버튼 + 진행자 -->
-            <button type="button" onclick="event.stopPropagation(); cycleTaskStatus('${t.id}')" title="클릭하여 상태 변경" class="hidden sm:inline-block px-2 py-0.5 rounded-md border text-[11px] font-bold transition shrink-0 ${statusStyle}">
-              ${t.status}
-            </button>
-            <div class="hidden md:flex items-center justify-end gap-1 w-36 shrink-0 text-xs text-slate-600 truncate" title="${escapeHtml(assigneeText)}">
-              <i class="fa-regular fa-user text-[10px] text-slate-400"></i>
-              <span class="truncate font-medium">${escapeHtml(assigneeText)}</span>
+            ${t.notes ? `<p class="text-xs text-slate-500 mt-1 line-clamp-1 pl-6">${escapeHtml(t.notes)}</p>` : ''}
+            <div class="pl-6">
+              ${subSummaryHtml}
+              ${driveSummaryHtml}
             </div>
           </div>
-        `;
-      }).join('');
-    }
 
-    function getDdayBadge(endDateStr, isDone) {
-      if (isDone || !endDateStr) return '';
-      const parsed = parseDateSafe(endDateStr);
-      if (!parsed) return '';
-      const now = new Date();
-      const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const diff = Math.round((parsed - today) / (1000 * 60 * 60 * 24));
-
-      if (diff < 0) return `<span class="w-fit px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-600 text-white shrink-0">지연</span>`;
-      if (diff === 0) return `<span class="w-fit px-1.5 py-0.2 rounded text-[10px] font-bold bg-rose-500 text-white shrink-0">D-Day</span>`;
-      if (diff <= 3) return `<span class="w-fit px-1.5 py-0.2 rounded text-[10px] font-bold bg-amber-500 text-white shrink-0">D-${diff}</span>`;
-      return '';
+          <div class="flex items-center justify-between sm:justify-end gap-2.5 pl-6 sm:pl-0 shrink-0">
+            <span class="text-xs text-slate-600"><span class="text-slate-400">진행자 :</span> <strong class="font-semibold text-slate-800">${escapeHtml(assigneesText)}</strong></span>
+            <button onclick="event.stopPropagation(); cycleTaskStatus('${t.id}')" title="클릭하여 상태 변경 (대기→시작→준비→완료)" class="px-2.5 py-1 rounded-full text-xs font-bold border transition shrink-0 ${stClass}">
+              ${t.status}
+            </button>
+          </div>
+        </div>
+      `;
     }
 
     async function toggleTaskImportant(id) {
@@ -1084,8 +1099,8 @@
     async function cycleTaskStatus(id) {
       const idx = tasks.findIndex(t => t.id === id);
       if (idx === -1) return;
-      const curIdx = TASK_STATUSES.indexOf(tasks[idx].status);
-      const next = TASK_STATUSES[(curIdx + 1) % TASK_STATUSES.length];
+      const cur = tasks[idx].status;
+      const next = STATUS_ORDER[(STATUS_ORDER.indexOf(cur) + 1) % STATUS_ORDER.length];
       tasks[idx].status = next;
       saveLocalTasks();
       renderAll();
@@ -1093,19 +1108,40 @@
       await syncTaskToSheet('upsert', { task: tasks[idx] });
     }
 
+    function syncCategoryDependentModalFields() {
+      const isEvang = modalCategory === '전도인실';
+      document.getElementById('requesterFieldWrap').classList.toggle('hidden', !isEvang);
+      document.getElementById('assigneePoolLabel').textContent = isEvang
+        ? '진행자 선택 (13인 전체: 파란색 봉사회장단 · 분홍색 전도인)'
+        : '진행자 선택 (13인 전체)';
+      renderSubtaskDraftAssignees();
+    }
+
+    function toggleSubtaskDraftAssignee(memberName) {
+      if (subtaskDraftAssignees.includes(memberName)) {
+        subtaskDraftAssignees = subtaskDraftAssignees.filter(m => m !== memberName);
+      } else {
+        subtaskDraftAssignees.push(memberName);
+      }
+      renderSubtaskDraftAssignees();
+    }
+
+    function renderSubtaskDraftAssignees() {
+      const grid = document.getElementById('subtaskDraftAssigneesGrid');
+      if (!grid) return;
+      grid.innerHTML = ALL_MEMBERS.map(m => {
+        const active = subtaskDraftAssignees.includes(m);
+        const colorCls = getMemberBadgeClass(m, active);
+        return `<button type="button" onclick="toggleSubtaskDraftAssignee('${m}')" class="px-2 py-0.5 rounded text-[11px] font-semibold border transition ${colorCls}">${m}</button>`;
+      }).join('');
+    }
+
     function openTaskModal(id = null) {
       const modal = document.getElementById('taskModal');
-      const deleteBtn = document.getElementById('deleteTaskBtn');
-      const gcalBtn = document.getElementById('gcalAddBtn');
-      const icsBtn = document.getElementById('icsAlarmBtn');
-      const logSection = document.getElementById('logSection');
-
-      document.getElementById('subtaskTitleInput').value = '';
-      document.getElementById('subtaskStatusSelect').value = '대기';
-      subtaskDraftAssignees = [];
+      const logAuthor = document.getElementById('logAuthor');
+      logAuthor.innerHTML = ALL_MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
+      document.getElementById('uploadProgressText').textContent = '선택된 업무 구분 폴더로 자동 저장';
       openSubtaskPickerIdx = -1;
-      document.getElementById('driveLabelInput').value = '';
-      document.getElementById('driveUrlInput').value = '';
 
       if (id) {
         const t = tasks.find(item => item.id === id);
@@ -1117,52 +1153,58 @@
         document.getElementById('inputStartDate').value = toIsoInputDate(t.startDate);
         document.getElementById('inputEndDate').value = toIsoInputDate(t.endDate);
         document.getElementById('inputNotes').value = t.notes || '';
-
         modalCategory = t.category || '봉사회장단';
-        modalStatus = TASK_STATUSES.includes(t.status) ? t.status : '대기';
+        modalStatus = STATUS_ORDER.includes(t.status) ? t.status : '대기';
         modalAssignees = [...(t.assignees || [])];
-        modalImportant = Boolean(t.important);
         modalLogs = [...(t.logs || [])];
-        modalDriveLinks = Array.isArray(t.driveLinks) ? t.driveLinks.map(x => ({ ...x })) : [];
-        modalSubtasks = Array.isArray(t.subtasks) ? t.subtasks.map(x => {
-          const list = normalizeSubtaskAssignees(x);
-          return {
-            ...x,
-            assignees: list,
-            assignee: list.join(', '),
-            status: normalizeSubtaskStatus(x),
-            done: normalizeSubtaskStatus(x) === '완료'
-          };
-        }) : [];
+        modalImportant = Boolean(t.important);
+        modalDriveLinks = Array.isArray(t.driveLinks) ? JSON.parse(JSON.stringify(t.driveLinks)) : [];
+        modalSubtasks = Array.isArray(t.subtasks)
+          ? t.subtasks.map(s => {
+              const assignees = normalizeSubtaskAssignees(s);
+              return {
+                ...s,
+                assignees,
+                assignee: assignees.join(', '),
+                status: normalizeSubtaskStatus(s)
+              };
+            })
+          : [];
+        subtaskDraftAssignees = [];
 
-        deleteBtn.classList.remove('hidden');
-        gcalBtn.classList.remove('hidden');
-        icsBtn.classList.remove('hidden');
-        logSection.classList.remove('hidden');
+        document.getElementById('logSection').classList.remove('hidden');
+        document.getElementById('deleteTaskBtn').classList.remove('hidden');
+        document.getElementById('gcalAddBtn').classList.remove('hidden');
+        document.getElementById('icsAlarmBtn').classList.remove('hidden');
         renderModalLogs();
       } else {
-        const todayStr = toDateStr(new Date());
         document.getElementById('modalTitle').textContent = '새 업무 등록';
         document.getElementById('editTaskId').value = '';
         document.getElementById('inputTitle').value = '';
         document.getElementById('inputRequester').value = currentRequester !== 'ALL' ? currentRequester : '';
-        document.getElementById('inputStartDate').value = todayStr;
-        document.getElementById('inputEndDate').value = todayStr;
+        const today = toDateStr(new Date());
+        document.getElementById('inputStartDate').value = today;
+        document.getElementById('inputEndDate').value = toDateStr(addDays(new Date(), 7));
         document.getElementById('inputNotes').value = '';
-
         modalCategory = currentCategory === 'ALL' ? '봉사회장단' : currentCategory;
         modalStatus = '대기';
         modalAssignees = currentMember !== 'ALL' ? [currentMember] : [];
-        modalImportant = false;
         modalLogs = [];
+        modalImportant = false;
         modalDriveLinks = [];
         modalSubtasks = [];
+        subtaskDraftAssignees = [];
 
-        deleteBtn.classList.add('hidden');
-        gcalBtn.classList.add('hidden');
-        icsBtn.classList.add('hidden');
-        logSection.classList.add('hidden');
+        document.getElementById('logSection').classList.add('hidden');
+        document.getElementById('deleteTaskBtn').classList.add('hidden');
+        document.getElementById('gcalAddBtn').classList.add('hidden');
+        document.getElementById('icsAlarmBtn').classList.add('hidden');
       }
+
+      document.getElementById('subtaskTitleInput').value = '';
+      document.getElementById('subtaskStatusSelect').value = '대기';
+      document.getElementById('driveLabelInput').value = '';
+      document.getElementById('driveUrlInput').value = '';
 
       syncCategoryDependentModalFields();
       renderModalSubtasks();
@@ -1170,41 +1212,6 @@
       refreshModalControls();
       modal.classList.remove('hidden');
       modal.classList.add('flex');
-    }
-
-    function syncCategoryDependentModalFields() {
-      const isEv = modalCategory === '전도인실';
-      const reqWrap = document.getElementById('requesterFieldWrap');
-      reqWrap.classList.remove('opacity-50');
-      document.getElementById('inputRequester').disabled = false;
-
-      document.getElementById('assigneePoolLabel').textContent = '진행자 선택';
-
-      document.getElementById('uploadProgressText').textContent = isEv
-        ? `전도인실 > ${new Date().getFullYear()}년 > 업무제목 폴더로 자동 저장`
-        : `봉사회장단 > ${new Date().getFullYear()}년 > 업무제목 폴더로 자동 저장`;
-
-      renderSubtaskDraftAssignees();
-      document.getElementById('logAuthor').innerHTML = ALL_MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
-    }
-
-    function toggleSubtaskDraftAssignee(name) {
-      if (subtaskDraftAssignees.includes(name)) {
-        subtaskDraftAssignees = subtaskDraftAssignees.filter(m => m !== name);
-      } else {
-        subtaskDraftAssignees.push(name);
-      }
-      renderSubtaskDraftAssignees();
-    }
-
-    function renderSubtaskDraftAssignees() {
-      const grid = document.getElementById('subtaskDraftAssigneesGrid');
-      if (!grid) return;
-      grid.innerHTML = ALL_MEMBERS.map(m => {
-        const active = subtaskDraftAssignees.includes(m);
-        const colorCls = getMemberBadgeClass(m, active);
-        return `<button type="button" onclick="toggleSubtaskDraftAssignee('${m}')" class="px-2 py-0.5 rounded-md text-[11px] font-semibold border transition ${colorCls}">${m}</button>`;
-      }).join('');
     }
 
     function closeTaskModal() {
