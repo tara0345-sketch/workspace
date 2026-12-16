@@ -537,15 +537,1265 @@
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzY176MBYAKfjIHHjJUWQkEdHoGIbt6kJcqgE_uw-2_NO6eVTtsyjUCMV_C0jVNs--Cnw/exec';
     const STORAGE_KEY = 'volunteer_workspace_tasks_v1';
     const SETTINGS_KEY = 'volunteer_workspace_settings_v1';
-// ... existing code ... -->
+    const USER_NAME_KEY = 'volunteer_workspace_user_v1';
+    const NOTIFY_READ_KEY = 'volunteer_workspace_notify_read_v1';
+
+    let tasks = [];
+    let settings = { gasUrl: DEFAULT_GAS_URL, sharedDriveUrl: '', gcalEmbedUrl: '' };
+    let selectedCategory = 'ALL';
+    let selectedRequester = 'ALL';
+    let selectedMember = 'ALL';
+    let onlyMyTasks = false;
+    let onlyImportant = false;
+    let viewMode = 'LIST';
+    let hideCompleted = false;
+    let isSyncingNow = false;
+    let syncTimer = null;
+    let calendarDate = new Date();
+    let deferredInstallPrompt = null;
+
+    let modalCategory = '봉사회장단';
+    let modalStatus = '대기';
+    let modalAssignees = [];
+    let modalLogs = [];
+    let modalImportant = false;
+    let modalDriveLinks = [];
+    let modalSubtasks = [];
+    let subtaskDraftAssignees = [];
+    let currentUserName = '';
+    let readNotifyIds = [];
+
+    function initApp() {
+      detectKakaoInApp();
+      loadUserProfile();
+      loadSettings();
+      loadTasksFromLocal();
+      renderFilterBars();
+      renderAll();
+
+      if (settings.gasUrl) {
+        fetchFromSheet(true);
+        startAutoSync();
+      }
+      if (!currentUserName) {
+        openUserProfileModal(true);
+      }
+    }
+
+    function detectKakaoInApp() {
+      const ua = navigator.userAgent || '';
+      if (/KAKAOTALK/i.test(ua)) {
+        const banner = document.getElementById('kakaoInAppBanner');
+        if (banner) banner.classList.remove('hidden');
+        const warn = document.getElementById('installKakaoWarningBox');
+        if (warn) warn.classList.remove('hidden');
+        if (/iPhone|iPad|iPod/i.test(ua)) {
+          const txt = document.getElementById('kakaoBannerText');
+          const btn = document.getElementById('kakaoExternalBtn');
+          if (txt) txt.textContent = '아이폰 카카오톡에서는 우측 하단 [⋮] → [Safari로 열기]를 눌러야 앱 설치가 됩니다!';
+          if (btn) btn.textContent = '설치 방법 보기';
+        }
+      }
+    }
+
+    function openInExternalBrowser() {
+      const ua = navigator.userAgent || '';
+      const targetUrl = window.location.href;
+      if (/Android/i.test(ua)) {
+        const noScheme = targetUrl.replace(/^https?:\/\//i, '');
+        window.location.href = `intent://${noScheme}#Intent;scheme=https;end`;
+      } else {
+        openInstallGuideModal();
+      }
+    }
+
+    function copyCurrentPageUrl() {
+      copyTextFallback(window.location.href, '페이지 주소가 복사되었습니다. Safari/브라우저 주소창에 붙여넣으세요!');
+    }
+
+    function loadUserProfile() {
+      try {
+        currentUserName = localStorage.getItem(USER_NAME_KEY) || '';
+        readNotifyIds = JSON.parse(localStorage.getItem(NOTIFY_READ_KEY) || '[]');
+      } catch (e) {}
+      updateUserNameUI();
+    }
+
+    function updateUserNameUI() {
+      const lbl = document.getElementById('currentUserNameLabel');
+      const tag = document.getElementById('notifyUserTag');
+      if (lbl) lbl.textContent = currentUserName || '내 이름';
+      if (tag) tag.textContent = currentUserName || '미설정';
+    }
+
+    function openUserProfileModal(isInitial = false) {
+      const grid = document.getElementById('userQuickSelectGrid');
+      if (grid) {
+        grid.innerHTML = ALL_MEMBERS.map(m => {
+          const isBoard = BOARD_MEMBERS.includes(m);
+          const baseCls = isBoard
+            ? 'bg-sky-50 text-sky-800 border-sky-200 hover:bg-sky-100'
+            : 'bg-pink-50 text-pink-800 border-pink-200 hover:bg-pink-100';
+          const activeCls = currentUserName === m ? 'ring-2 ring-indigo-500 font-bold' : '';
+          return `<button type="button" onclick="selectQuickUserName('${m}')" class="px-2.5 py-1 rounded-lg text-xs border transition ${baseCls} ${activeCls}">${m}</button>`;
+        }).join('');
+      }
+      const input = document.getElementById('userNameManualInput');
+      if (input) input.value = currentUserName || '';
+      const closeBtn = document.getElementById('closeUserModalBtn');
+      if (closeBtn) closeBtn.style.display = isInitial && !currentUserName ? 'none' : '';
+      const modal = document.getElementById('userProfileModal');
+      if (modal) {
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+    }
+
+    function closeUserProfileModal() {
+      const modal = document.getElementById('userProfileModal');
+      if (modal) {
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+    }
+
+    function selectQuickUserName(name) {
+      const input = document.getElementById('userNameManualInput');
+      if (input) input.value = name;
+      saveUserProfile();
+    }
+
+    function saveUserProfile() {
+      const val = (document.getElementById('userNameManualInput')?.value || '').trim();
+      if (!val) {
+        showToast('이름을 선택하거나 입력해 주세요.');
+        return;
+      }
+      currentUserName = val;
+      try { localStorage.setItem(USER_NAME_KEY, currentUserName); } catch (e) {}
+      updateUserNameUI();
+      closeUserProfileModal();
+      refreshNotifications();
+      renderAll();
+      showToast(`${currentUserName}님으로 자동 로그인 설정되었습니다.`);
+    }
+
     function loadSettings() {
       try {
         const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY));
         if (saved) settings = { ...settings, ...saved };
         if (!settings.gasUrl || settings.gasUrl.includes('AKfycbz7m75yL48H_e51_7X0wQ1Y3k90r0rZ2n2r4E0N0m4M3T6p9L1H8c3W')) {
           settings.gasUrl = DEFAULT_GAS_URL;
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
         }
-      } catch (e) {}
-      updateSyncBadge();
+      } catch (e) {
+        settings.gasUrl = DEFAULT_GAS_URL;
+      }
+      updateExternalLinksUI();
+      updateSyncBadge('WAIT');
     }
-// ... existing code ... -->
+
+    function updateExternalLinksUI() {
+      const driveBtn = document.getElementById('sharedDriveRootBtn');
+      if (driveBtn) {
+        if (settings.sharedDriveUrl) {
+          driveBtn.href = settings.sharedDriveUrl;
+          driveBtn.classList.remove('hidden');
+          driveBtn.classList.add('inline-flex');
+        } else {
+          driveBtn.classList.add('hidden');
+          driveBtn.classList.remove('inline-flex');
+        }
+      }
+      const gcalBox = document.getElementById('embeddedCalendarBox');
+      const gcalFrame = document.getElementById('googleCalendarIframe');
+      if (gcalBox && gcalFrame) {
+        if (settings.gcalEmbedUrl) {
+          gcalFrame.src = settings.gcalEmbedUrl;
+          gcalBox.classList.remove('hidden');
+        } else {
+          gcalBox.classList.add('hidden');
+        }
+      }
+    }
+
+    function updateSyncBadge(state) {
+      const badge = document.getElementById('syncStatusBadge');
+      if (!badge) return;
+      if (state === 'OK') {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>실시간 연동';
+      } else if (state === 'SYNCING') {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700 border border-amber-200 shrink-0';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>동기화 중';
+      } else if (state === 'ERROR') {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200 shrink-0';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>연결 오류';
+      } else {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 shrink-0';
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>연결 대기';
+      }
+    }
+
+    function loadTasksFromLocal() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) tasks = JSON.parse(raw);
+      } catch (e) { tasks = []; }
+    }
+
+    function saveTasksToLocal() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch (e) {}
+    }
+
+    function startAutoSync() {
+      if (syncTimer) clearInterval(syncTimer);
+      syncTimer = setInterval(() => {
+        if (!document.hidden && settings.gasUrl && !isSyncingNow) {
+          fetchFromSheet(true);
+        }
+      }, 15000);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && settings.gasUrl && !isSyncingNow) {
+          fetchFromSheet(true);
+        }
+      });
+    }
+
+    async function fetchFromSheet(silent = false) {
+      if (!settings.gasUrl) return;
+      isSyncingNow = true;
+      if (!silent) updateSyncBadge('SYNCING');
+      try {
+        const sep = settings.gasUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${settings.gasUrl}${sep}t=${Date.now()}`, { method: 'GET' });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || '시트 응답 오류');
+
+        tasks = (data.tasks || []).map(t => ({
+          ...t,
+          category: t.category || '봉사회장단',
+          assignees: Array.isArray(t.assignees) ? t.assignees : [],
+          logs: Array.isArray(t.logs) ? t.logs : [],
+          driveLinks: Array.isArray(t.driveLinks) ? t.driveLinks : [],
+          subtasks: Array.isArray(t.subtasks) ? t.subtasks : []
+        }));
+        saveTasksToLocal();
+        updateSyncBadge('OK');
+        const nowStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+        const lbl = document.getElementById('lastUpdatedText');
+        if (lbl) lbl.textContent = `동기화 ${nowStr}`;
+        refreshNotifications();
+        renderAll();
+        if (!silent) showToast('구글 시트와 동기화되었습니다.');
+      } catch (err) {
+        console.error(err);
+        updateSyncBadge('ERROR');
+        if (!silent) showToast('시트 연결 오류: 배포 권한(모든 사용자)을 확인해 주세요.');
+      } finally {
+        isSyncingNow = false;
+      }
+    }
+
+    function manualRefresh() {
+      fetchFromSheet(false);
+    }
+
+    async function postToSheet(payload) {
+      if (!settings.gasUrl) return;
+      updateSyncBadge('SYNCING');
+      try {
+        const res = await fetch(settings.gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || '저장 오류');
+        updateSyncBadge('OK');
+      } catch (err) {
+        console.error(err);
+        updateSyncBadge('ERROR');
+        showToast('구글 시트 저장 중 오류가 발생했습니다.');
+      }
+    }
+
+    function getMemberChipStyle(name, isSelected) {
+      const isBoard = BOARD_MEMBERS.includes(name);
+      if (isSelected) {
+        return isBoard
+          ? 'bg-blue-600 text-white border-blue-600 shadow-xs font-bold'
+          : 'bg-pink-600 text-white border-pink-600 shadow-xs font-bold';
+      }
+      return isBoard
+        ? 'bg-blue-50/80 text-blue-800 border-blue-200 hover:bg-blue-100'
+        : 'bg-pink-50/80 text-pink-800 border-pink-200 hover:bg-pink-100';
+    }
+
+    function renderFilterBars() {
+      const reqBar = document.getElementById('requesterFilterBar');
+      const memBar = document.getElementById('memberFilterBar');
+      if (reqBar) {
+        const allCls = selectedRequester === 'ALL'
+          ? 'bg-slate-900 text-white border-slate-900 font-bold'
+          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+        reqBar.innerHTML = `<button onclick="setRequesterFilter('ALL')" class="px-2.5 py-1 rounded-full text-xs border transition ${allCls}">전체</button>` +
+          ALL_MEMBERS.map(m => `<button onclick="setRequesterFilter('${m}')" class="px-2.5 py-1 rounded-full text-xs border transition ${getMemberChipStyle(m, selectedRequester === m)}">${m}</button>`).join('');
+      }
+      if (memBar) {
+        const allCls = selectedMember === 'ALL'
+          ? 'bg-slate-900 text-white border-slate-900 font-bold'
+          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+        memBar.innerHTML = `<button onclick="setMemberFilter('ALL')" class="px-2.5 py-1 rounded-full text-xs border transition ${allCls}">전체</button>` +
+          ALL_MEMBERS.map(m => `<button onclick="setMemberFilter('${m}')" class="px-2.5 py-1 rounded-full text-xs border transition ${getMemberChipStyle(m, selectedMember === m)}">${m}</button>`).join('');
+      }
+    }
+
+    function setCategoryFilter(cat) {
+      selectedCategory = cat;
+      ['ALL', '전도인실', '봉사회장단'].forEach(c => {
+        const btn = document.getElementById(`catTab-${c}`);
+        if (!btn) return;
+        btn.className = selectedCategory === c
+          ? 'px-2.5 sm:px-3 py-1 rounded-md text-xs sm:text-sm font-bold bg-white text-indigo-700 shadow-xs transition'
+          : 'px-2.5 sm:px-3 py-1 rounded-md text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+      });
+      renderAll();
+    }
+
+    function setRequesterFilter(name) {
+      selectedRequester = selectedRequester === name && name !== 'ALL' ? 'ALL' : name;
+      renderFilterBars();
+      renderAll();
+    }
+
+    function setMemberFilter(name) {
+      selectedMember = selectedMember === name && name !== 'ALL' ? 'ALL' : name;
+      renderFilterBars();
+      renderAll();
+    }
+
+    function toggleMyTasksOnly() {
+      if (!currentUserName) {
+        openUserProfileModal();
+        return;
+      }
+      onlyMyTasks = !onlyMyTasks;
+      const btn = document.getElementById('myTasksFilterBtn');
+      if (btn) {
+        btn.className = onlyMyTasks
+          ? 'px-2.5 py-1 rounded-lg text-xs font-bold border border-indigo-600 bg-indigo-600 text-white transition flex items-center gap-1 shadow-xs'
+          : 'px-2.5 py-1 rounded-lg text-xs font-bold border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50 transition flex items-center gap-1';
+      }
+      renderAll();
+    }
+
+    function toggleImportantOnly() {
+      onlyImportant = !onlyImportant;
+      const btn = document.getElementById('importantFilterBtn');
+      if (btn) {
+        btn.className = onlyImportant
+          ? 'px-2.5 py-1 rounded-lg text-xs font-bold border border-amber-400 bg-amber-100 text-amber-900 transition flex items-center gap-1'
+          : 'px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-amber-50 transition flex items-center gap-1';
+      }
+      renderAll();
+    }
+
+    function setViewMode(mode) {
+      viewMode = mode;
+      document.getElementById('listViewSection').classList.toggle('hidden', mode !== 'LIST');
+      document.getElementById('calendarViewSection').classList.toggle('hidden', mode !== 'CALENDAR');
+      document.getElementById('viewBtn-LIST').className = mode === 'LIST'
+        ? 'px-2 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition'
+        : 'px-2 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      document.getElementById('viewBtn-CALENDAR').className = mode === 'CALENDAR'
+        ? 'px-2 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition'
+        : 'px-2 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      renderAll();
+    }
+
+    function toggleCompletedSection() {
+      hideCompleted = !hideCompleted;
+      document.getElementById('completedTaskList').classList.toggle('hidden', hideCompleted);
+      document.getElementById('completedChevron').style.transform = hideCompleted ? 'rotate(-90deg)' : 'rotate(0deg)';
+    }
+
+    function getDDayInfo(endDateStr, status) {
+      if (!endDateStr || status === '완료') return null;
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const end = new Date(endDateStr + 'T00:00:00');
+      if (isNaN(end.getTime())) return null;
+      const diff = Math.round((end - today) / (1000 * 60 * 60 * 24));
+      if (diff < 0) return { label: `D+${Math.abs(diff)} 지연`, cls: 'bg-rose-100 text-rose-800 border-rose-300' };
+      if (diff === 0) return { label: 'D-Day', cls: 'bg-rose-600 text-white border-rose-600' };
+      if (diff <= 3) return { label: `D-${diff}`, cls: 'bg-amber-100 text-amber-900 border-amber-300' };
+      return null;
+    }
+
+    function getStatusBadgeClass(status) {
+      if (status === '완료') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      if (status === '준비') return 'bg-blue-100 text-blue-800 border-blue-200';
+      if (status === '시작') return 'bg-slate-100 text-slate-700 border-slate-200';
+      return 'bg-amber-100 text-amber-800 border-amber-200';
+    }
+
+    function getFilteredTasks() {
+      const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
+      const stFilter = document.getElementById('statusFilter')?.value || 'ALL';
+      return tasks.filter(t => {
+        if (selectedCategory !== 'ALL' && (t.category || '봉사회장단') !== selectedCategory) return false;
+        if (onlyImportant && !t.important) return false;
+        if (selectedRequester !== 'ALL' && t.requester !== selectedRequester) return false;
+        if (selectedMember !== 'ALL') {
+          const inMain = (t.assignees || []).includes(selectedMember);
+          const inSub = (t.subtasks || []).some(s => (s.assignees || []).includes(selectedMember) || s.assignee === selectedMember);
+          if (!inMain && !inSub) return false;
+        }
+        if (onlyMyTasks && currentUserName) {
+          const inMain = (t.assignees || []).includes(currentUserName);
+          const inSub = (t.subtasks || []).some(s => (s.assignees || []).includes(currentUserName) || s.assignee === currentUserName);
+          if (!inMain && !inSub) return false;
+        }
+        if (stFilter === 'ACTIVE' && t.status === '완료') return false;
+        if (stFilter !== 'ALL' && stFilter !== 'ACTIVE' && t.status !== stFilter) return false;
+        if (q) {
+          const hay = [
+            t.title, t.category, t.requester, t.notes,
+            ...(t.assignees || []),
+            ...(t.subtasks || []).map(s => `${s.title} ${(s.assignees || []).join(' ')}`),
+            ...(t.driveLinks || []).map(d => d.label || d.fileName || '')
+          ].join(' ').toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      }).sort((a, b) => {
+        if (Boolean(b.important) !== Boolean(a.important)) return b.important ? 1 : -1;
+        return (a.endDate || '9999-99-99').localeCompare(b.endDate || '9999-99-99');
+      });
+    }
+
+    function renderAll() {
+      document.getElementById('catCount-ALL').textContent = tasks.length;
+      document.getElementById('catCount-전도인실').textContent = tasks.filter(t => t.category === '전도인실').length;
+      document.getElementById('catCount-봉사회장단').textContent = tasks.filter(t => (t.category || '봉사회장단') === '봉사회장단').length;
+
+      const filtered = getFilteredTasks();
+      const activeTasks = filtered.filter(t => t.status !== '완료');
+      const completedTasks = filtered.filter(t => t.status === '완료');
+
+      document.getElementById('activeCountBadge').textContent = activeTasks.length;
+      document.getElementById('completedCountBadge').textContent = completedTasks.length;
+      document.getElementById('summaryCounter').textContent = `총 ${filtered.length}건`;
+
+      const activeListEl = document.getElementById('activeTaskList');
+      const compListEl = document.getElementById('completedTaskList');
+
+      activeListEl.innerHTML = activeTasks.length
+        ? activeTasks.map(renderTaskRowHtml).join('')
+        : '<div class="py-10 text-center text-xs text-slate-400">표시할 진행 중인 업무가 없습니다.</div>';
+
+      compListEl.innerHTML = completedTasks.length
+        ? completedTasks.map(renderTaskRowHtml).join('')
+        : '<div class="py-6 text-center text-xs text-slate-400">완료된 업무가 없습니다.</div>';
+
+      if (viewMode === 'CALENDAR') renderCalendar(filtered);
+    }
+
+    function renderTaskRowHtml(t) {
+      const cat = t.category || '봉사회장단';
+      const catCls = cat === '전도인실'
+        ? 'bg-teal-100 text-teal-800 border-teal-200'
+        : 'bg-indigo-100 text-indigo-800 border-indigo-200';
+      const dday = getDDayInfo(t.endDate, t.status);
+      const subs = t.subtasks || [];
+      const subDone = subs.filter(s => (s.status || (s.done ? '완료' : '대기')) === '완료').length;
+      const filesCount = (t.driveLinks || []).length;
+      const starCls = t.important ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star text-slate-300 hover:text-amber-400';
+
+      const assigneesHtml = (t.assignees || []).map(a => {
+        const isBoard = BOARD_MEMBERS.includes(a);
+        const cls = isBoard ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-pink-50 text-pink-700 border-pink-200';
+        return `<span class="px-1.5 py-0.5 rounded text-[11px] font-medium border ${cls}">${escapeHtml(a)}</span>`;
+      }).join('');
+
+      return `
+        <div onclick="openTaskModal('${t.id}')" class="px-3.5 sm:px-4 py-3 hover:bg-indigo-50/40 transition cursor-pointer flex items-start justify-between gap-3">
+          <div class="flex items-start gap-2.5 min-w-0 flex-1">
+            <button type="button" onclick="event.stopPropagation();toggleTaskImportant('${t.id}')" class="mt-0.5 p-1 text-sm shrink-0">
+              <i class="${starCls}"></i>
+            </button>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${catCls}">${escapeHtml(cat)}</span>
+                ${t.requester ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900">요청: ${escapeHtml(t.requester)}</span>` : ''}
+                <span class="font-bold text-sm text-slate-900 ${t.status === '완료' ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</span>
+                ${dday ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${dday.cls}">${dday.label}</span>` : ''}
+                ${subs.length ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200"><i class="fa-solid fa-list-check mr-0.5"></i>소업무 ${subDone}/${subs.length}</span>` : ''}
+                ${filesCount ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200"><i class="fa-solid fa-paperclip mr-0.5"></i>${filesCount}</span>` : ''}
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                <span><i class="fa-regular fa-calendar mr-1"></i>${t.startDate || '-'} ~ ${t.endDate || '-'}</span>
+                ${assigneesHtml ? `<span class="text-slate-300">|</span><div class="flex flex-wrap gap-1">${assigneesHtml}</div>` : ''}
+              </div>
+            </div>
+          </div>
+          <button type="button" onclick="event.stopPropagation();cycleTaskStatus('${t.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold border shrink-0 transition ${getStatusBadgeClass(t.status)}">
+            ${t.status}
+          </button>
+        </div>
+      `;
+    }
+
+    async function cycleTaskStatus(id) {
+      const order = ['대기', '시작', '준비', '완료'];
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+      task.status = order[(order.indexOf(task.status) + 1) % order.length];
+      saveTasksToLocal();
+      renderAll();
+      await postToSheet({ action: 'upsert', task });
+    }
+
+    async function toggleTaskImportant(id) {
+      const task = tasks.find(t => t.id === id);
+      if (!task) return;
+      task.important = !task.important;
+      saveTasksToLocal();
+      renderAll();
+      await postToSheet({ action: 'upsert', task });
+    }
+
+    function openTaskModal(taskId = null) {
+      const modal = document.getElementById('taskModal');
+      const reqSelect = document.getElementById('inputRequester');
+      const logAuthorSelect = document.getElementById('logAuthor');
+
+      if (reqSelect) {
+        reqSelect.innerHTML = '<option value="">선택 안함</option>' +
+          ALL_MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
+      }
+      if (logAuthorSelect) {
+        logAuthorSelect.innerHTML = ALL_MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
+        if (currentUserName && ALL_MEMBERS.includes(currentUserName)) {
+          logAuthorSelect.value = currentUserName;
+        }
+      }
+
+      if (taskId) {
+        const t = tasks.find(item => item.id === taskId);
+        if (!t) return;
+        document.getElementById('editTaskId').value = t.id;
+        document.getElementById('modalTitle').textContent = '업무 상세 · 수정';
+        document.getElementById('inputTitle').value = t.title || '';
+        if (reqSelect) reqSelect.value = t.requester || '';
+        document.getElementById('inputStartDate').value = t.startDate || '';
+        document.getElementById('inputEndDate').value = t.endDate || '';
+        document.getElementById('inputNotes').value = t.notes || '';
+        modalCategory = t.category || '봉사회장단';
+        modalStatus = t.status || '대기';
+        modalAssignees = [...(t.assignees || [])];
+        modalLogs = [...(t.logs || [])];
+        modalImportant = Boolean(t.important);
+        modalDriveLinks = [...(t.driveLinks || [])];
+        modalSubtasks = JSON.parse(JSON.stringify(t.subtasks || []));
+
+        document.getElementById('logSection').classList.remove('hidden');
+        document.getElementById('deleteTaskBtn').classList.remove('hidden');
+        document.getElementById('cloneTaskBtn').classList.remove('hidden');
+        document.getElementById('reportTaskBtn').classList.remove('hidden');
+        document.getElementById('gcalAddBtn').classList.remove('hidden');
+        document.getElementById('icsAlarmBtn').classList.remove('hidden');
+      } else {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        document.getElementById('editTaskId').value = '';
+        document.getElementById('modalTitle').textContent = '새 업무 등록';
+        document.getElementById('inputTitle').value = '';
+        if (reqSelect) reqSelect.value = currentUserName && ALL_MEMBERS.includes(currentUserName) ? currentUserName : '';
+        document.getElementById('inputStartDate').value = todayStr;
+        document.getElementById('inputEndDate').value = todayStr;
+        document.getElementById('inputNotes').value = '';
+        modalCategory = selectedCategory === '전도인실' ? '전도인실' : '봉사회장단';
+        modalStatus = '대기';
+        modalAssignees = currentUserName && ALL_MEMBERS.includes(currentUserName) ? [currentUserName] : [];
+        modalLogs = [];
+        modalImportant = false;
+        modalDriveLinks = [];
+        modalSubtasks = [];
+
+        document.getElementById('logSection').classList.add('hidden');
+        document.getElementById('deleteTaskBtn').classList.add('hidden');
+        document.getElementById('cloneTaskBtn').classList.add('hidden');
+        document.getElementById('reportTaskBtn').classList.add('hidden');
+        document.getElementById('gcalAddBtn').classList.add('hidden');
+        document.getElementById('icsAlarmBtn').classList.add('hidden');
+      }
+
+      subtaskDraftAssignees = [];
+      refreshModalControls();
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeTaskModal() {
+      const modal = document.getElementById('taskModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function selectModalCategory(cat) {
+      modalCategory = cat;
+      refreshModalControls();
+    }
+
+    function selectModalStatus(st) {
+      modalStatus = st;
+      refreshModalControls();
+    }
+
+    function toggleModalImportant() {
+      modalImportant = !modalImportant;
+      refreshModalControls();
+    }
+
+    function toggleModalAssignee(name) {
+      if (modalAssignees.includes(name)) {
+        modalAssignees = modalAssignees.filter(n => n !== name);
+      } else {
+        modalAssignees.push(name);
+      }
+      refreshModalControls();
+    }
+
+    function toggleSubtaskDraftAssignee(name) {
+      if (subtaskDraftAssignees.includes(name)) {
+        subtaskDraftAssignees = subtaskDraftAssignees.filter(n => n !== name);
+      } else {
+        subtaskDraftAssignees.push(name);
+      }
+      refreshModalControls();
+    }
+
+    function refreshModalControls() {
+      const catEv = document.getElementById('catOpt-전도인실');
+      const catBd = document.getElementById('catOpt-봉사회장단');
+      if (catEv) {
+        catEv.className = modalCategory === '전도인실'
+          ? 'py-2 px-3 rounded-lg border border-teal-600 bg-teal-600 text-white text-xs font-bold transition'
+          : 'py-2 px-3 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-bold transition';
+      }
+      if (catBd) {
+        catBd.className = modalCategory === '봉사회장단'
+          ? 'py-2 px-3 rounded-lg border border-indigo-600 bg-indigo-600 text-white text-xs font-bold transition'
+          : 'py-2 px-3 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-bold transition';
+      }
+
+      const impBtn = document.getElementById('modalImportantBtn');
+      if (impBtn) {
+        impBtn.innerHTML = modalImportant
+          ? '<i class="fa-solid fa-star text-amber-400 mr-1"></i>중요'
+          : '<i class="fa-regular fa-star mr-1"></i>중요';
+      }
+
+      ['대기', '시작', '준비', '완료'].forEach(st => {
+        const btn = document.getElementById(`statusOpt-${st}`);
+        if (!btn) return;
+        btn.className = modalStatus === st
+          ? `py-2 rounded-lg border text-xs font-bold transition ${getStatusBadgeClass(st)} ring-2 ring-offset-1 ring-indigo-500`
+          : 'py-2 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-bold hover:bg-slate-50 transition';
+      });
+
+      const assGrid = document.getElementById('modalAssigneesGrid');
+      if (assGrid) {
+        assGrid.innerHTML = ALL_MEMBERS.map(m =>
+          `<button type="button" onclick="toggleModalAssignee('${m}')" class="px-2.5 py-1 rounded-lg text-xs border transition ${getMemberChipStyle(m, modalAssignees.includes(m))}">${m}</button>`
+        ).join('');
+      }
+
+      const subDraftGrid = document.getElementById('subtaskDraftAssigneesGrid');
+      if (subDraftGrid) {
+        subDraftGrid.innerHTML = ALL_MEMBERS.map(m =>
+          `<button type="button" onclick="toggleSubtaskDraftAssignee('${m}')" class="px-2 py-0.5 rounded text-[11px] border transition ${getMemberChipStyle(m, subtaskDraftAssignees.includes(m))}">${m}</button>`
+        ).join('');
+      }
+
+      renderModalSubtasks();
+      renderModalDriveLinks();
+      renderModalLogs();
+    }
+
+    function addSubtaskEntry() {
+      const titleInput = document.getElementById('subtaskTitleInput');
+      const statusSel = document.getElementById('subtaskStatusSelect');
+      const title = (titleInput?.value || '').trim();
+      if (!title) {
+        showToast('소업무 내용을 입력해 주세요.');
+        return;
+      }
+      modalSubtasks.push({
+        id: 'sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title,
+        status: statusSel?.value || '대기',
+        assignees: [...subtaskDraftAssignees]
+      });
+      titleInput.value = '';
+      subtaskDraftAssignees = [];
+      refreshModalControls();
+    }
+
+    function cycleSubtaskStatus(idx) {
+      const order = ['대기', '시작', '준비', '완료'];
+      const sub = modalSubtasks[idx];
+      if (!sub) return;
+      const cur = sub.status || (sub.done ? '완료' : '대기');
+      sub.status = order[(order.indexOf(cur) + 1) % order.length];
+      renderModalSubtasks();
+    }
+
+    function removeSubtaskEntry(idx) {
+      modalSubtasks.splice(idx, 1);
+      renderModalSubtasks();
+    }
+
+    function renderModalSubtasks() {
+      const listEl = document.getElementById('modalSubtasksList');
+      const lbl = document.getElementById('subtaskProgressLabel');
+      const doneCnt = modalSubtasks.filter(s => (s.status || (s.done ? '완료' : '대기')) === '완료').length;
+      if (lbl) lbl.textContent = `${doneCnt}/${modalSubtasks.length}건 완료`;
+      if (!listEl) return;
+
+      if (!modalSubtasks.length) {
+        listEl.innerHTML = '<div class="text-[11px] text-slate-400 text-center py-2">등록된 세부 소업무가 없습니다.</div>';
+        return;
+      }
+
+      listEl.innerHTML = modalSubtasks.map((s, idx) => {
+        const st = s.status || (s.done ? '완료' : '대기');
+        const names = Array.isArray(s.assignees) ? s.assignees.join(', ') : (s.assignee || '');
+        return `
+          <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-indigo-100 text-xs">
+            <div class="flex items-center gap-2 min-w-0 flex-1">
+              <button type="button" onclick="cycleSubtaskStatus(${idx})" class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${getStatusBadgeClass(st)}">${st}</button>
+              <span class="font-medium text-slate-800 truncate ${st === '완료' ? 'line-through text-slate-400' : ''}">${escapeHtml(s.title)}</span>
+              ${names ? `<span class="text-[11px] text-indigo-700 font-semibold shrink-0">(${escapeHtml(names)})</span>` : ''}
+            </div>
+            <button type="button" onclick="removeSubtaskEntry(${idx})" class="text-slate-400 hover:text-rose-600 p-1"><i class="fa-solid fa-xmark"></i></button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function addDriveLinkEntry() {
+      const labelEl = document.getElementById('driveLabelInput');
+      const urlEl = document.getElementById('driveUrlInput');
+      const url = (urlEl?.value || '').trim();
+      if (!url) {
+        showToast('구글 드라이브 URL을 입력해 주세요.');
+        return;
+      }
+      const label = (labelEl?.value || '').trim() || '드라이브 자료';
+      modalDriveLinks.push({ label, url });
+      labelEl.value = '';
+      urlEl.value = '';
+      renderModalDriveLinks();
+    }
+
+    function removeDriveLinkEntry(idx) {
+      modalDriveLinks.splice(idx, 1);
+      renderModalDriveLinks();
+    }
+
+    async function handleOfficialFileUpload(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      if (!settings.gasUrl) {
+        showToast('먼저 톱니바퀴 설정에서 Apps Script URL을 확인해 주세요.');
+        return;
+      }
+      const prog = document.getElementById('uploadProgressText');
+      if (prog) prog.textContent = `'${file.name}' 업로드 중...`;
+
+      try {
+        const base64Data = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+        const taskTitle = (document.getElementById('inputTitle')?.value || '').trim() || '기타업무';
+        const res = await fetch(settings.gasUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'uploadFile',
+            category: modalCategory,
+            taskTitle,
+            fileName: file.name,
+            mimeType: file.type,
+            base64Data
+          })
+        });
+        const data = await res.json();
+        if (!data.ok) throw new Error(data.error || '업로드 실패');
+        modalDriveLinks.push(data.file);
+        renderModalDriveLinks();
+        if (prog) prog.textContent = `저장 완료 (${data.file.folderPath || modalCategory})`;
+        showToast(`'${file.name}' 파일이 구글 드라이브에 저장되었습니다.`);
+      } catch (err) {
+        console.error(err);
+        if (prog) prog.textContent = '업로드 오류 발생';
+        showToast('파일 업로드 실패: ' + err.message);
+      } finally {
+        event.target.value = '';
+      }
+    }
+
+    function extractDriveFileId(url) {
+      if (!url) return null;
+      const m1 = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+      if (m1) return m1[1];
+      const m2 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      if (m2) return m2[1];
+      return null;
+    }
+
+    function renderModalDriveLinks() {
+      const listEl = document.getElementById('modalDriveLinksList');
+      const prevBox = document.getElementById('modalImagePreviewBox');
+      const prevGrid = document.getElementById('modalImagePreviewGrid');
+      if (!listEl) return;
+
+      if (!modalDriveLinks.length) {
+        listEl.innerHTML = '';
+        if (prevBox) prevBox.classList.add('hidden');
+        return;
+      }
+
+      listEl.innerHTML = modalDriveLinks.map((d, idx) => `
+        <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-sky-100 text-xs">
+          <a href="${escapeHtml(d.url)}" target="_blank" rel="noopener" class="text-sky-700 hover:underline font-medium truncate flex items-center gap-1.5">
+            <i class="fa-brands fa-google-drive shrink-0"></i>
+            <span>${escapeHtml(d.label || d.fileName || '첨부파일')}</span>
+          </a>
+          <button type="button" onclick="removeDriveLinkEntry(${idx})" class="text-slate-400 hover:text-rose-600 p-1"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+      `).join('');
+
+      const imgs = modalDriveLinks.filter(d => {
+        const name = (d.label || d.fileName || '').toLowerCase();
+        const mime = (d.mimeType || '').toLowerCase();
+        return mime.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|heic)$/i.test(name);
+      });
+
+      if (prevBox && prevGrid) {
+        if (imgs.length) {
+          prevBox.classList.remove('hidden');
+          prevGrid.innerHTML = imgs.map(img => {
+            const fid = extractDriveFileId(img.url);
+            const thumb = fid ? `https://drive.google.com/thumbnail?id=${fid}&sz=w400` : img.url;
+            return `
+              <a href="${escapeHtml(img.url)}" target="_blank" rel="noopener" class="block rounded-lg overflow-hidden border border-sky-200 bg-white">
+                <img src="${thumb}" alt="${escapeHtml(img.label || '')}" class="w-full h-24 object-cover" onerror="this.style.display='none'" />
+                <div class="px-1.5 py-1 text-[10px] text-slate-600 truncate">${escapeHtml(img.label || '이미지')}</div>
+              </a>
+            `;
+          }).join('');
+        } else {
+          prevBox.classList.add('hidden');
+        }
+      }
+    }
+
+    function addLogEntry() {
+      const author = document.getElementById('logAuthor')?.value || currentUserName || '봉사회장단';
+      const input = document.getElementById('logInput');
+      const text = (input?.value || '').trim();
+      if (!text) return;
+      const nowStr = new Date().toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+      modalLogs.unshift({ author, text, time: nowStr });
+      input.value = '';
+      renderModalLogs();
+    }
+
+    function renderModalLogs() {
+      const listEl = document.getElementById('logList');
+      if (!listEl) return;
+      if (!modalLogs.length) {
+        listEl.innerHTML = '<div class="text-slate-400 text-center py-2">기록된 진행 경과가 없습니다.</div>';
+        return;
+      }
+      listEl.innerHTML = modalLogs.map(l => `
+        <div class="bg-white p-2 rounded border border-slate-200/80">
+          <div class="flex justify-between text-[11px] text-slate-500 mb-0.5">
+            <span class="font-bold text-indigo-800">${escapeHtml(l.author)}</span>
+            <span>${escapeHtml(l.time || '')}</span>
+          </div>
+          <div class="text-slate-800">${escapeHtml(l.text)}</div>
+        </div>
+      `).join('');
+    }
+
+    async function saveTask() {
+      const title = (document.getElementById('inputTitle')?.value || '').trim();
+      if (!title) {
+        showToast('메인 업무 내용을 입력해 주세요.');
+        return;
+      }
+      const editId = document.getElementById('editTaskId').value;
+      const taskObj = {
+        id: editId || ('task_' + Date.now()),
+        category: modalCategory,
+        title,
+        requester: document.getElementById('inputRequester')?.value || '',
+        startDate: document.getElementById('inputStartDate')?.value || '',
+        endDate: document.getElementById('inputEndDate')?.value || '',
+        status: modalStatus,
+        assignees: [...modalAssignees],
+        notes: document.getElementById('inputNotes')?.value || '',
+        logs: [...modalLogs],
+        important: modalImportant,
+        driveLinks: [...modalDriveLinks],
+        subtasks: [...modalSubtasks]
+      };
+
+      const idx = tasks.findIndex(t => t.id === taskObj.id);
+      if (idx >= 0) tasks[idx] = taskObj;
+      else tasks.unshift(taskObj);
+
+      saveTasksToLocal();
+      closeTaskModal();
+      renderAll();
+      showToast('저장되었습니다.');
+      await postToSheet({ action: 'upsert', task: taskObj });
+    }
+
+    async function deleteCurrentTask() {
+      const editId = document.getElementById('editTaskId').value;
+      if (!editId) return;
+      tasks = tasks.filter(t => t.id !== editId);
+      saveTasksToLocal();
+      closeTaskModal();
+      renderAll();
+      showToast('업무가 삭제되었습니다.');
+      await postToSheet({ action: 'delete', id: editId });
+    }
+
+    function cloneCurrentTask() {
+      const title = (document.getElementById('inputTitle')?.value || '').trim();
+      document.getElementById('editTaskId').value = '';
+      document.getElementById('modalTitle').textContent = '복제된 새 업무 등록';
+      document.getElementById('inputTitle').value = title ? `${title} (복사본)` : '';
+      modalStatus = '대기';
+      modalLogs = [];
+      modalSubtasks = modalSubtasks.map(s => ({ ...s, id: 'sub_' + Date.now() + Math.random(), status: '대기' }));
+      document.getElementById('logSection').classList.add('hidden');
+      document.getElementById('deleteTaskBtn').classList.add('hidden');
+      document.getElementById('cloneTaskBtn').classList.add('hidden');
+      document.getElementById('reportTaskBtn').classList.add('hidden');
+      refreshModalControls();
+      showToast('기존 업무 구성을 복제했습니다. 날짜를 수정 후 저장하세요.');
+    }
+
+    function printCurrentTaskReport() {
+      const title = document.getElementById('inputTitle')?.value || '업무 보고서';
+      const req = document.getElementById('inputRequester')?.value || '-';
+      const period = `${document.getElementById('inputStartDate')?.value || ''} ~ ${document.getElementById('inputEndDate')?.value || ''}`;
+      const notes = document.getElementById('inputNotes')?.value || '-';
+      const subsHtml = modalSubtasks.map(s => `<li>[${s.status || '대기'}] ${escapeHtml(s.title)} (${(s.assignees || []).join(', ') || '미지정'})</li>`).join('') || '<li>없음</li>';
+      const logsHtml = modalLogs.map(l => `<li>[${escapeHtml(l.author)}] ${escapeHtml(l.text)} (${escapeHtml(l.time || '')})</li>`).join('') || '<li>없음</li>';
+
+      const win = window.open('', '_blank');
+      if (!win) return;
+      win.document.write(`
+        <html lang="ko"><head><title>${escapeHtml(title)} - 결과 보고서</title>
+        <style>body{font-family:sans-serif;padding:32px;line-height:1.6;color:#111}h1{border-bottom:2px solid #4338ca;padding-bottom:8px}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9;width:120px}</style>
+        </head><body>
+        <h1>[${escapeHtml(modalCategory)}] 사역 결과 보고서</h1>
+        <table>
+          <tr><th>업무명</th><td>${escapeHtml(title)}</td></tr>
+          <tr><th>진행기간</th><td>${escapeHtml(period)}</td></tr>
+          <tr><th>진행상태</th><td>${escapeHtml(modalStatus)}</td></tr>
+          <tr><th>요청자</th><td>${escapeHtml(req)}</td></tr>
+          <tr><th>진행자</th><td>${escapeHtml(modalAssignees.join(', ') || '-')}</td></tr>
+          <tr><th>세부요약</th><td>${escapeHtml(notes)}</td></tr>
+        </table>
+        <h3>세부 소업무 내역</h3><ul>${subsHtml}</ul>
+        <h3>진행 상황 기록</h3><ul>${logsHtml}</ul>
+        <script>window.onload=function(){window.print();}<\/script>
+        </body></html>
+      `);
+      win.document.close();
+    }
+
+    function openGoogleCalendarForCurrent() {
+      const title = encodeURIComponent(`[${modalCategory}] ` + (document.getElementById('inputTitle')?.value || '업무'));
+      const s = (document.getElementById('inputStartDate')?.value || '').replace(/-/g, '');
+      const e = (document.getElementById('inputEndDate')?.value || '').replace(/-/g, '');
+      const details = encodeURIComponent(document.getElementById('inputNotes')?.value || '');
+      const dates = s && e ? `&dates=${s}/${e}` : '';
+      window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}${dates}&details=${details}`, '_blank');
+    }
+
+    function downloadIcsAlarmForCurrent() {
+      const title = (document.getElementById('inputTitle')?.value || '업무').replace(/\n/g, ' ');
+      const end = (document.getElementById('inputEndDate')?.value || new Date().toISOString().slice(0, 10)).replace(/-/g, '');
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'BEGIN:VEVENT',
+        `DTSTART;VALUE=DATE:${end}`,
+        `DTEND;VALUE=DATE:${end}`,
+        `SUMMARY:[${modalCategory}] ${title}`,
+        'BEGIN:VALARM',
+        'TRIGGER:-PT9H',
+        'ACTION:DISPLAY',
+        `DESCRIPTION:${title}`,
+        'END:VALARM',
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${title}.ics`;
+      a.click();
+    }
+
+    function renderCalendar(list) {
+      const year = calendarDate.getFullYear();
+      const month = calendarDate.getMonth();
+      document.getElementById('calendarMonthTitle').textContent = `${year}년 ${month + 1}월`;
+      const firstDay = new Date(year, month, 1).getDay();
+      const lastDate = new Date(year, month + 1, 0).getDate();
+      const grid = document.getElementById('calendarGrid');
+      let html = '';
+      for (let i = 0; i < firstDay; i++) {
+        html += '<div class="min-h-[76px] bg-slate-50 rounded-lg border border-slate-100"></div>';
+      }
+      for (let d = 1; d <= lastDate; d++) {
+        const ds = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const dayTasks = list.filter(t => (t.startDate && t.endDate && ds >= t.startDate && ds <= t.endDate) || t.endDate === ds);
+        html += `
+          <div class="min-h-[76px] p-1 bg-white rounded-lg border border-slate-200 flex flex-col gap-1">
+            <div class="text-[11px] font-bold text-slate-600">${d}</div>
+            ${dayTasks.slice(0, 3).map(t => `<div onclick="openTaskModal('${t.id}')" class="px-1 py-0.5 rounded text-[10px] font-medium truncate cursor-pointer ${getStatusBadgeClass(t.status)}">${escapeHtml(t.title)}</div>`).join('')}
+          </div>
+        `;
+      }
+      grid.innerHTML = html;
+    }
+
+    function changeMonth(delta) {
+      calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + delta, 1);
+      renderAll();
+    }
+
+    function resetToTodayMonth() {
+      calendarDate = new Date();
+      renderAll();
+    }
+
+    function getMyNotifications() {
+      if (!currentUserName) return [];
+      const items = [];
+      tasks.forEach(t => {
+        if (t.status === '완료') return;
+        const isMine = (t.assignees || []).includes(currentUserName) ||
+          (t.subtasks || []).some(s => (s.assignees || []).includes(currentUserName) || s.assignee === currentUserName);
+        if (!isMine) return;
+
+        const dday = getDDayInfo(t.endDate, t.status);
+        if (dday) {
+          items.push({
+            id: `due_${t.id}_${t.endDate}`,
+            taskId: t.id,
+            title: `[${dday.label}] ${t.title}`,
+            desc: `마감일: ${t.endDate} · 상태: ${t.status}`
+          });
+        }
+        items.push({
+          id: `assign_${t.id}_${currentUserName}`,
+          taskId: t.id,
+          title: `[배정됨] ${t.title}`,
+          desc: `진행자: ${(t.assignees || []).join(', ') || '-'}`
+        });
+      });
+      return items;
+    }
+
+    function refreshNotifications() {
+      const items = getMyNotifications();
+      const unread = items.filter(it => !readNotifyIds.includes(it.id));
+      const badge = document.getElementById('notifyBadgeCount');
+      if (badge) {
+        if (unread.length > 0) {
+          badge.textContent = unread.length;
+          badge.classList.remove('hidden');
+        } else {
+          badge.classList.add('hidden');
+        }
+      }
+    }
+
+    function openNotificationModal() {
+      const items = getMyNotifications();
+      const box = document.getElementById('notificationListBox');
+      if (box) {
+        if (!currentUserName) {
+          box.innerHTML = '<div class="py-8 text-center text-slate-500">상단 [내 이름] 버튼을 눌러 본인 이름을 먼저 설정해 주세요.</div>';
+        } else if (!items.length) {
+          box.innerHTML = '<div class="py-8 text-center text-slate-400">현재 배정되거나 마감 임박한 알림이 없습니다.</div>';
+        } else {
+          box.innerHTML = items.map(it => {
+            const isRead = readNotifyIds.includes(it.id);
+            return `
+              <div onclick="closeNotificationModal();openTaskModal('${it.taskId}')" class="p-3 rounded-xl border cursor-pointer transition ${isRead ? 'bg-slate-50 border-slate-200 opacity-75' : 'bg-indigo-50/60 border-indigo-200 font-semibold'}">
+                <div class="text-slate-900">${escapeHtml(it.title)}</div>
+                <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(it.desc)}</div>
+              </div>
+            `;
+          }).join('');
+        }
+      }
+      const modal = document.getElementById('notificationModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeNotificationModal() {
+      const modal = document.getElementById('notificationModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function markAllNotificationsRead() {
+      const items = getMyNotifications();
+      readNotifyIds = Array.from(new Set([...readNotifyIds, ...items.map(i => i.id)]));
+      try { localStorage.setItem(NOTIFY_READ_KEY, JSON.stringify(readNotifyIds)); } catch (e) {}
+      refreshNotifications();
+      openNotificationModal();
+    }
+
+    function requestAppNotificationPermission() {
+      if ('Notification' in window) {
+        Notification.requestPermission().then(p => {
+          showToast(p === 'granted' ? '기기 알림이 허용되었습니다.' : '브라우저 설정에서 알림을 허용해 주세요.');
+        });
+      }
+    }
+
+    function openSettingsModal() {
+      document.getElementById('gasUrlInput').value = settings.gasUrl || DEFAULT_GAS_URL;
+      document.getElementById('sharedDriveRootInput').value = settings.sharedDriveUrl || '';
+      document.getElementById('gcalEmbedInput').value = settings.gcalEmbedUrl || '';
+      const modal = document.getElementById('settingsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeSettingsModal() {
+      const modal = document.getElementById('settingsModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function saveSettings() {
+      settings.gasUrl = (document.getElementById('gasUrlInput')?.value || '').trim() || DEFAULT_GAS_URL;
+      settings.sharedDriveUrl = (document.getElementById('sharedDriveRootInput')?.value || '').trim();
+      settings.gcalEmbedUrl = (document.getElementById('gcalEmbedInput')?.value || '').trim();
+      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
+      updateExternalLinksUI();
+      closeSettingsModal();
+      fetchFromSheet(false);
+    }
+
+    function exportJsonBackup() {
+      const blob = new Blob([JSON.stringify(tasks, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `봉사회장단_워크스페이스_백업_${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+    }
+
+    function importJsonBackup(event) {
+      const file = event.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const parsed = JSON.parse(reader.result);
+          if (Array.isArray(parsed)) {
+            tasks = parsed;
+            saveTasksToLocal();
+            renderAll();
+            showToast('백업 파일이 복원되었습니다.');
+          }
+        } catch (e) { showToast('올바른 백업 파일이 아닙니다.'); }
+      };
+      reader.readAsText(file);
+    }
+
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      const btn = document.getElementById('installAppBtn');
+      if (btn) { btn.classList.remove('hidden'); btn.classList.add('flex'); }
+    });
+
+    function triggerAppInstall() {
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.finally(() => { deferredInstallPrompt = null; });
+      } else {
+        openInstallGuideModal();
+      }
+    }
+
+    function openInstallGuideModal() {
+      const modal = document.getElementById('installGuideModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+    }
+
+    function closeInstallGuideModal() {
+      const modal = document.getElementById('installGuideModal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    function copyKakaoSummary() {
+      const active = tasks.filter(t => t.status !== '완료');
+      const lines = ['[봉사회장단 업무 진행 현황]', ...active.map((t, i) => `${i + 1}. [${t.category || '봉사회장단'}/${t.status}] ${t.title} (~${t.endDate || '미정'}) - ${(t.assignees || []).join(', ') || '미지정'}`)];
+      copyTextFallback(lines.join('\n'), '카톡 공유용 업무 요약이 복사되었습니다!');
+    }
+
+    function copyTextFallback(text, msg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try { document.execCommand('copy'); showToast(msg); } catch (e) {}
+      document.body.removeChild(ta);
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('opacity-0');
+      clearTimeout(el._t);
+      el._t = setTimeout(() => el.classList.add('opacity-0'), 2600);
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    initApp();
+  </script>
+</body>
+</html>
