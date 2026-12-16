@@ -73,30 +73,30 @@
 
       <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
         <span id="lastUpdatedText" class="hidden lg:inline text-[11px] text-slate-400 mr-1"></span>
-        <button onclick="openUserProfileModal()" id="currentUserBtn" title="내 이름 설정 및 수정" class="px-2 py-1.5 text-xs font-bold bg-pink-50 hover:bg-pink-100 text-pink-800 border border-pink-200 rounded-lg transition flex items-center gap-1">
+        <button type="button" onclick="openUserProfileModal()" id="currentUserBtn" title="내 이름 설정 및 수정" class="px-2 py-1.5 text-xs font-bold bg-pink-50 hover:bg-pink-100 text-pink-800 border border-pink-200 rounded-lg transition flex items-center gap-1">
           <i class="fa-solid fa-user-tag text-[11px]"></i>
           <span id="currentUserNameLabel">내 이름</span>
         </button>
-        <button onclick="openNotificationModal()" id="notifyCenterBtn" title="내 업무 알림함" class="relative p-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
+        <button type="button" onclick="openNotificationModal()" id="notifyCenterBtn" title="내 업무 알림함" class="relative p-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
           <i class="fa-solid fa-bell"></i>
           <span id="notifyBadgeCount" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
         </button>
-        <button onclick="manualRefresh()" id="refreshBtn" title="지금 바로 최신화" class="p-2 sm:px-2.5 sm:py-1.5 text-xs font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg transition flex items-center gap-1">
+        <button type="button" onclick="manualRefresh()" id="refreshBtn" title="지금 바로 최신화" class="p-2 sm:px-2.5 sm:py-1.5 text-xs font-medium text-teal-700 bg-teal-50 hover:bg-teal-100 rounded-lg transition flex items-center gap-1">
           <i class="fa-solid fa-rotate"></i>
           <span class="hidden sm:inline">새로고침</span>
         </button>
-        <button onclick="triggerAppInstall()" id="installAppBtn" title="스마트폰 홈 화면에 앱으로 설치" class="px-2 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition flex items-center gap-1 shadow-xs">
+        <button type="button" onclick="triggerAppInstall()" id="installAppBtn" title="스마트폰 홈 화면에 앱으로 설치" class="px-2 py-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg transition flex items-center gap-1 shadow-xs">
           <i class="fa-solid fa-mobile-screen-button"></i>
           <span>설치</span>
         </button>
-        <button onclick="copyKakaoSummary()" title="카톡 공유용 요약 복사" class="p-2 sm:px-2.5 sm:py-1.5 text-xs font-medium bg-amber-400 hover:bg-amber-500 text-slate-900 rounded-lg transition flex items-center gap-1 shadow-sm">
+        <button type="button" onclick="copyKakaoSummary()" title="카톡 공유용 요약 복사" class="p-2 sm:px-2.5 sm:py-1.5 text-xs font-medium bg-amber-400 hover:bg-amber-500 text-slate-900 rounded-lg transition flex items-center gap-1 shadow-sm">
           <i class="fa-solid fa-comment"></i>
           <span class="hidden sm:inline">카톡 공유</span>
         </button>
-        <button onclick="openSettingsModal()" title="연동 설정" class="p-2 text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
+        <button type="button" onclick="openSettingsModal()" title="연동 설정" class="p-2 text-xs sm:text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
           <i class="fa-solid fa-gear"></i>
         </button>
-        <button id="newTaskTopBtn" onclick="openTaskModal()" class="px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-lg transition flex items-center gap-1 shadow-sm">
+        <button type="button" id="newTaskTopBtn" onclick="openTaskModal()" class="px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-lg transition flex items-center gap-1 shadow-sm">
           <i class="fa-solid fa-plus"></i>
           <span>새 업무</span>
         </button>
@@ -113,7 +113,7 @@
           </span>
         </div>
         <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-          <button onclick="toggleMyTasksOnly()" id="myTasksFilterBtn" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-teal-200 bg-white text-teal-700 hover:bg-teal-50 transition flex items-center gap-1">
+          <button type="button" onclick="toggleMyTasksOnly()" id="myTasksFilterBtn" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-teal-200 bg-white text-teal-700 hover:bg-teal-50 transition flex items-center gap-1">
             <i class="fa-solid fa-user-check"></i>
             <span>내 할 일만</span>
           </button>
@@ -121,7 +121,7 @@
             <i class="fa-brands fa-google-drive"></i>
             <span class="hidden sm:inline">공용 드라이브</span>
           </a>
-          <button onclick="toggleImportantOnly()" id="importantFilterBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-amber-50 transition flex items-center gap-1">
+          <button type="button" onclick="toggleImportantOnly()" id="importantFilterBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-amber-50 transition flex items-center gap-1">
             <i class="fa-solid fa-star text-amber-400"></i>
             <span>중요만</span>
           </button>
@@ -134,10 +134,10 @@
             <option value="완료">완료</option>
           </select>
           <div class="flex items-center bg-slate-200/70 p-0.5 rounded-lg">
-            <button onclick="setViewMode('LIST')" id="viewBtn-LIST" class="px-2 py-1 rounded-md text-xs font-semibold transition">
+            <button type="button" onclick="setViewMode('LIST')" id="viewBtn-LIST" class="px-2 py-1 rounded-md text-xs font-semibold transition">
               <i class="fa-solid fa-list"></i><span class="hidden sm:inline ml-1">리스트</span>
             </button>
-            <button onclick="setViewMode('CALENDAR')" id="viewBtn-CALENDAR" class="px-2 py-1 rounded-md text-xs font-semibold transition">
+            <button type="button" onclick="setViewMode('CALENDAR')" id="viewBtn-CALENDAR" class="px-2 py-1 rounded-md text-xs font-semibold transition">
               <i class="fa-regular fa-calendar"></i><span class="hidden sm:inline ml-1">달력</span>
             </button>
           </div>
@@ -186,7 +186,7 @@
       </div>
 
       <div id="completedWrapper" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <button onclick="toggleCompletedSection()" class="w-full px-4 py-2.5 bg-slate-50/70 hover:bg-slate-100/70 border-b border-slate-200 flex items-center justify-between transition">
+        <button type="button" onclick="toggleCompletedSection()" class="w-full px-4 py-2.5 bg-slate-50/70 hover:bg-slate-100/70 border-b border-slate-200 flex items-center justify-between transition">
           <div class="flex items-center gap-2">
             <i id="completedChevron" class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform"></i>
             <span class="text-xs font-bold text-slate-500">완료된 업무</span>
@@ -203,11 +203,11 @@
       <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
         <div class="flex items-center justify-between mb-4">
           <div class="flex items-center gap-2">
-            <button onclick="changeMonth(-1)" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-left"></i></button>
+            <button type="button" onclick="changeMonth(-1)" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-left"></i></button>
             <h2 id="calendarMonthTitle" class="text-base font-bold text-slate-800">2026년 12월</h2>
-            <button onclick="changeMonth(1)" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-right"></i></button>
+            <button type="button" onclick="changeMonth(1)" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-right"></i></button>
           </div>
-          <button onclick="resetToTodayMonth()" class="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700">오늘</button>
+          <button type="button" onclick="resetToTodayMonth()" class="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700">오늘</button>
         </div>
         <div class="grid grid-cols-7 text-center text-xs font-semibold text-slate-500 border-b border-slate-200 pb-2 mb-1">
           <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-blue-500">토</div>
@@ -235,7 +235,7 @@
             <i class="fa-regular fa-star mr-1"></i>중요
           </button>
         </div>
-        <button onclick="closeTaskModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <button type="button" onclick="closeTaskModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
 
       <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-sm">
@@ -278,24 +278,18 @@
           <div id="modalAssigneesGrid" class="flex flex-wrap gap-1.5"></div>
         </div>
 
-        <!-- 세부 소업무 분배 섹션 -->
+        <!-- 세부 소업무 분배 섹션: 소업무명/마감일/상태 입력 후 담당자 선택 -->
         <div class="bg-teal-50/50 border border-teal-200/80 rounded-xl p-3 space-y-2.5">
           <div class="flex items-center justify-between">
             <label class="text-xs font-bold text-teal-900 flex items-center gap-1.5">
               <i class="fa-solid fa-sitemap text-teal-600"></i>
-              <span>세부 소업무 분배 (소업무 · 진행자 · 대기/시작/준비/완료 · 무제한)</span>
+              <span>세부 소업무 분배 (소업무 · 마감일 · 담당자 · 상태 · 무제한)</span>
             </label>
             <span id="subtaskProgressLabel" class="text-[11px] font-semibold text-teal-700">0건</span>
           </div>
-          <div id="subtaskDraftAssigneesWrap" class="bg-white rounded-lg p-2.5 border border-teal-200 transition-all">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[11px] font-bold text-teal-900"><i class="fa-solid fa-user-plus mr-1 text-teal-600"></i>① 소업무 담당자를 정해주세요 (복수 선택 가능)</span>
-              <span id="subtaskSelectedCountBadge" class="text-[10px] font-bold text-rose-600">담당자를 정해주세요</span>
-            </div>
-            <div id="subtaskDraftAssigneesGrid" class="flex flex-wrap gap-1"></div>
-          </div>
           <div id="subtaskInputRow" class="flex flex-col sm:flex-row gap-1.5">
-            <input type="text" id="subtaskTitleInput" placeholder="② 소업무명 입력 (예: 안내 책자 진열)" class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-teal-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addSubtaskEntry();}" />
+            <input type="text" id="subtaskTitleInput" placeholder="① 소업무명 입력 (예: 안내 책자 진열)" class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-teal-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addSubtaskEntry();}" />
+            <input type="date" id="subtaskDueDateInput" title="소업무 마감일" class="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-teal-500" />
             <select id="subtaskStatusSelect" class="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-teal-500">
               <option value="대기">대기</option>
               <option value="시작">시작</option>
@@ -304,10 +298,17 @@
             </select>
             <button type="button" onclick="addSubtaskEntry()" class="px-3 py-1.5 bg-teal-600 hover:bg-teal-700 text-white rounded-lg text-xs font-semibold shrink-0 transition">추가</button>
           </div>
+          <div id="subtaskDraftAssigneesWrap" class="bg-white rounded-lg p-2.5 border border-teal-200 transition-all">
+            <div class="flex items-center justify-between mb-1.5">
+              <span class="text-[11px] font-bold text-teal-900"><i class="fa-solid fa-user-plus mr-1 text-teal-600"></i>② 소업무 담당자를 정해주세요 (복수 선택 · '미정' 가능)</span>
+              <span id="subtaskSelectedCountBadge" class="text-[10px] font-bold text-rose-600">담당자를 정해주세요</span>
+            </div>
+            <div id="subtaskDraftAssigneesGrid" class="flex flex-wrap gap-1"></div>
+          </div>
           <div id="modalSubtasksList" class="space-y-1.5"></div>
         </div>
 
-        <!-- 구글 드라이브 자료 링크 및 사진·한글·엑셀·PDF 파일 업로드 섹션 (PC 드래그&드롭 지원) -->
+        <!-- 구글 드라이브 자료 링크 및 파일 업로드 섹션 -->
         <div id="driveDropZone" ondragover="handleDriveDragOver(event)" ondragleave="handleDriveDragLeave(event)" ondrop="handleDriveDrop(event)" class="bg-sky-50/60 border border-sky-200/80 rounded-xl p-3 space-y-2.5 transition-colors">
           <div class="flex items-center justify-between gap-2">
             <label class="text-xs font-bold text-sky-900 flex items-center gap-1.5">
@@ -382,7 +383,7 @@
     <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-w-lg w-full overflow-hidden">
       <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
         <h3 class="text-base font-bold text-slate-900">전도인실 실시간 시트 · 드라이브 설정</h3>
-        <button onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <button type="button" onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <div class="p-4 sm:p-5 space-y-4 text-xs sm:text-sm">
         <div>
@@ -400,8 +401,8 @@
         </div>
       </div>
       <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
-        <button onclick="closeSettingsModal()" class="px-4 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-lg">닫기</button>
-        <button onclick="saveSettings()" class="px-4 py-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-lg">설정 저장</button>
+        <button type="button" onclick="closeSettingsModal()" class="px-4 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-lg">닫기</button>
+        <button type="button" onclick="saveSettings()" class="px-4 py-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-lg">설정 저장</button>
       </div>
     </div>
   </div>
@@ -417,7 +418,7 @@
           <i class="fa-solid fa-user-check text-teal-600"></i>
           <h3 class="text-sm sm:text-base font-bold text-slate-900">내 이름 설정 (비밀번호 없이 자동 기억)</h3>
         </div>
-        <button id="closeUserModalBtn" onclick="closeUserProfileModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <button type="button" id="closeUserModalBtn" onclick="closeUserProfileModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <div class="p-4 sm:p-5 space-y-3.5 text-xs sm:text-sm">
         <p class="text-xs text-slate-600 leading-relaxed">
@@ -447,7 +448,7 @@
           <h3 class="text-sm sm:text-base font-bold text-slate-900">내 업무 알림 센터</h3>
           <span id="notifyUserTag" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-teal-100 text-teal-800"></span>
         </div>
-        <button onclick="closeNotificationModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <button type="button" onclick="closeNotificationModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <div class="px-4 py-2 bg-amber-50/70 border-b border-amber-100 flex items-center justify-between text-[11px] text-amber-900">
         <span>새로 배정된 업무와 마감 임박(D-3 이내)·지연 업무를 자동 감지합니다.</span>
@@ -469,7 +470,7 @@
           <i class="fa-solid fa-mobile-screen-button text-teal-600"></i>
           <h3 class="text-sm sm:text-base font-bold text-slate-900">스마트폰 홈 화면에 앱 설치</h3>
         </div>
-        <button onclick="closeInstallGuideModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <button type="button" onclick="closeInstallGuideModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
       </div>
       <div class="p-4 sm:p-5 space-y-3 text-xs sm:text-sm text-slate-700">
         <div id="installKakaoWarningBox" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
@@ -506,7 +507,7 @@
         </div>
       </div>
       <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
-        <button onclick="closeInstallGuideModal()" class="px-4 py-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-lg">확인</button>
+        <button type="button" onclick="closeInstallGuideModal()" class="px-4 py-1.5 text-xs font-semibold bg-teal-600 hover:bg-teal-700 text-white rounded-lg">확인</button>
       </div>
     </div>
   </div>
@@ -530,8 +531,10 @@
     const BOARD_MEMBERS = ['태성호', '김송규', '최광균', '한준희', '강덕원', '김선도', '최덕용'];
     const EVANGELISM_MEMBERS = ['남궁은', '김문식', '김선석', '이준혁', '이건호', '김용준'];
     const ALL_MEMBERS = [...EVANGELISM_MEMBERS, ...BOARD_MEMBERS];
+    const ASSIGNEE_POOL = [...EVANGELISM_MEMBERS, ...BOARD_MEMBERS, '미정'];
+
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzKTqobjRn9FrW2lcpJT0XUehU3p2ti3SVpAqVOMUZiI7OKV8tkaFlE_ljXr49uSmJciA/exec';
-    const BOARD_GAS_URL = 'https://script.google.com/macros/s/AKfycbzY176MBYAKfjIHHjJUWQkEdHoGIbt6kJcqgE_uw-2_NO6eVTtsyjUCMV_C0jVNs--Cnw/exec';
+    const BOARD_BRIDGE_GAS_URL = 'https://script.google.com/macros/s/AKfycbzY176MBYAKfjIHHjJUWQkEdHoGIbt6kJcqgE_uw-2_NO6eVTtsyjUCMV_C0jVNs--Cnw/exec';
     const STORAGE_KEY = 'evangelism_workspace_tasks_v1';
     const SETTINGS_KEY = 'evangelism_workspace_settings_v1';
     const USER_NAME_KEY = 'evangelism_workspace_user_name_v1';
@@ -571,7 +574,7 @@
       renderAll();
 
       if (!currentUserName) {
-        openUserProfileModal(true);
+        openUserProfileModal();
       }
       fetchFromSheet(false);
       setInterval(() => {
@@ -589,26 +592,40 @@
     function loadLocalState() {
       try {
         const savedTasks = localStorage.getItem(STORAGE_KEY);
-        if (savedTasks) tasks = JSON.parse(savedTasks);
+        if (savedTasks) {
+          const parsed = JSON.parse(savedTasks);
+          if (Array.isArray(parsed)) tasks = parsed;
+        }
       } catch (e) { tasks = []; }
 
       try {
         const savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+        let resolvedUrl = DEFAULT_GAS_URL;
+        if (
+          savedSettings.gasUrl &&
+          savedSettings.gasUrl.includes('script.google.com') &&
+          savedSettings.gasUrl !== BOARD_BRIDGE_GAS_URL &&
+          !savedSettings.gasUrl.includes('AKfycbz7m75yL48H')
+        ) {
+          resolvedUrl = savedSettings.gasUrl;
+        }
         settings = {
-          gasUrl: DEFAULT_GAS_URL,
+          gasUrl: resolvedUrl,
           sharedDriveUrl: savedSettings.sharedDriveUrl || '',
           gcalEmbedUrl: savedSettings.gcalEmbedUrl || ''
         };
-        if (savedSettings.gasUrl && savedSettings.gasUrl.includes('script.google.com') && savedSettings.gasUrl !== BOARD_GAS_URL && !savedSettings.gasUrl.includes('AKfycbz7m75yL48H')) {
-          settings.gasUrl = savedSettings.gasUrl;
-        }
         localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-      } catch (e) {}
+      } catch (e) {
+        settings = { gasUrl: DEFAULT_GAS_URL, sharedDriveUrl: '', gcalEmbedUrl: '' };
+      }
 
       try {
         currentUserName = localStorage.getItem(USER_NAME_KEY) || '';
-        readNotifyIds = JSON.parse(localStorage.getItem(NOTIFY_READ_KEY) || '[]');
-      } catch (e) {}
+        const parsedRead = JSON.parse(localStorage.getItem(NOTIFY_READ_KEY) || '[]');
+        readNotifyIds = Array.isArray(parsedRead) ? parsedRead : [];
+      } catch (e) {
+        readNotifyIds = [];
+      }
     }
 
     function saveTasksToLocal() {
@@ -661,10 +678,6 @@
         const warnBox = document.getElementById('installKakaoWarningBox');
         if (banner) banner.classList.remove('hidden');
         if (warnBox) warnBox.classList.remove('hidden');
-        if (/android/i.test(ua)) {
-          const urlNoProto = location.href.replace(/^https?:\/\//i, '');
-          location.href = `intent://${urlNoProto}#Intent;scheme=https;package=com.android.chrome;end`;
-        }
       }
     }
 
@@ -691,7 +704,7 @@
       refreshNotifications();
     }
 
-    function openUserProfileModal(isFirstSetup = false) {
+    function openUserProfileModal() {
       const modal = document.getElementById('userProfileModal');
       const grid = document.getElementById('userQuickSelectGrid');
       const input = document.getElementById('userNameManualInput');
@@ -736,14 +749,15 @@
     }
 
     async function fetchFromSheet(silent = false) {
-      if (!settings.gasUrl) return;
+      const targetUrl = settings.gasUrl || DEFAULT_GAS_URL;
+      if (!targetUrl) return;
       isSyncingNow = true;
       if (!silent) updateSyncBadge('SYNCING');
       try {
-        const sep = settings.gasUrl.includes('?') ? '&' : '?';
-        const res = await fetch(`${settings.gasUrl}${sep}t=${Date.now()}`, { method: 'GET' });
+        const sep = targetUrl.includes('?') ? '&' : '?';
+        const res = await fetch(`${targetUrl}${sep}t=${Date.now()}`, { method: 'GET' });
         const data = await res.json();
-        if (!data.ok) throw new Error(data.error || '시트 응답 오류');
+        if (!data || !data.ok) throw new Error((data && data.error) || '시트 응답 오류');
 
         tasks = (data.tasks || []).map(t => ({
           ...t,
@@ -775,26 +789,33 @@
       fetchFromSheet(false);
     }
 
+    async function postToBoardBridge(payload) {
+      if (!BOARD_BRIDGE_GAS_URL) return;
+      try {
+        await fetch(BOARD_BRIDGE_GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+      } catch (e) {
+        console.error('봉사회장단 시트 동기화 오류:', e);
+      }
+    }
+
     async function postToSheet(payload) {
-      if (!settings.gasUrl) return;
+      const targetUrl = settings.gasUrl || DEFAULT_GAS_URL;
+      if (!targetUrl) return;
       updateSyncBadge('SYNCING');
       try {
-        const res = await fetch(settings.gasUrl, {
+        const res = await fetch(targetUrl, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify(payload)
         });
         const data = await res.json();
-        if (!data.ok) throw new Error(data.error || '저장 오류');
+        if (!data || !data.ok) throw new Error((data && data.error) || '저장 오류');
 
-        if (BOARD_GAS_URL && BOARD_GAS_URL !== settings.gasUrl) {
-          fetch(BOARD_GAS_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify(payload)
-          }).catch(() => {});
-        }
-
+        await postToBoardBridge(payload);
         updateSyncBadge('OK');
       } catch (err) {
         console.error(err);
@@ -804,6 +825,12 @@
     }
 
     function getMemberChipStyle(name, isSelected) {
+      if (name === '미정') {
+        if (isSelected) {
+          return 'bg-slate-700 text-white border-slate-700 shadow-xs font-bold';
+        }
+        return 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200 font-semibold';
+      }
       const isBoard = BOARD_MEMBERS.includes(name);
       if (isSelected) {
         return isBoard
@@ -822,15 +849,15 @@
         const allCls = selectedRequester === 'ALL'
           ? 'bg-slate-900 text-white border-slate-900 font-bold'
           : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
-        reqBar.innerHTML = `<button onclick="setRequesterFilter('ALL')" class="px-2.5 py-1 rounded-full text-xs border transition ${allCls}">전체</button>` +
-          ALL_MEMBERS.map(m => `<button onclick="setRequesterFilter('${m}')" class="px-2.5 py-1 rounded-full text-xs border transition ${getMemberChipStyle(m, selectedRequester === m)}">${m}</button>`).join('');
+        reqBar.innerHTML = `<button type="button" onclick="setRequesterFilter('ALL')" class="px-2.5 py-1 rounded-full text-xs border transition ${allCls}">전체</button>` +
+          ALL_MEMBERS.map(m => `<button type="button" onclick="setRequesterFilter('${m}')" class="px-2.5 py-1 rounded-full text-xs border transition ${getMemberChipStyle(m, selectedRequester === m)}">${m}</button>`).join('');
       }
       if (memBar) {
         const allCls = selectedMember === 'ALL'
           ? 'bg-slate-900 text-white border-slate-900 font-bold'
           : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
-        memBar.innerHTML = `<button onclick="setMemberFilter('ALL')" class="px-2.5 py-1 rounded-full text-xs border transition ${allCls}">전체</button>` +
-          ALL_MEMBERS.map(m => `<button onclick="setMemberFilter('${m}')" class="px-2.5 py-1 rounded-full text-xs border transition ${getMemberChipStyle(m, selectedMember === m)}">${m}</button>`).join('');
+        memBar.innerHTML = `<button type="button" onclick="setMemberFilter('ALL')" class="px-2.5 py-1 rounded-full text-xs border transition ${allCls}">전체</button>` +
+          ASSIGNEE_POOL.map(m => `<button type="button" onclick="setMemberFilter('${m}')" class="px-2.5 py-1 rounded-full text-xs border transition ${getMemberChipStyle(m, selectedMember === m)}">${m}</button>`).join('');
       }
     }
 
@@ -931,9 +958,9 @@
         if (stFilter !== 'ALL' && stFilter !== 'ACTIVE' && t.status !== stFilter) return false;
         if (q) {
           const hay = [
-            t.title, t.requester, t.notes,
+            t.title, t.category, t.requester, t.notes,
             ...(t.assignees || []),
-            ...(t.subtasks || []).map(s => `${s.title} ${(s.assignees || []).join(' ')}`),
+            ...(t.subtasks || []).map(s => `${s.title} ${s.dueDate || ''} ${(s.assignees || []).join(' ')}`),
             ...(t.driveLinks || []).map(d => d.label || d.fileName || '')
           ].join(' ').toLowerCase();
           if (!hay.includes(q)) return false;
@@ -976,6 +1003,9 @@
       const starCls = t.important ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star text-slate-300 hover:text-amber-400';
 
       const assigneesHtml = (t.assignees || []).map(a => {
+        if (a === '미정') {
+          return `<span class="px-1.5 py-0.5 rounded text-[11px] font-semibold border bg-slate-100 text-slate-700 border-slate-300">${escapeHtml(a)}</span>`;
+        }
         const isBoard = BOARD_MEMBERS.includes(a);
         const cls = isBoard ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-pink-50 text-pink-700 border-pink-200';
         return `<span class="px-1.5 py-0.5 rounded text-[11px] font-medium border ${cls}">${escapeHtml(a)}</span>`;
@@ -989,6 +1019,7 @@
             </button>
             <div class="min-w-0 flex-1 space-y-1">
               <div class="flex flex-wrap items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border bg-teal-100 text-teal-800 border-teal-200">전도인실</span>
                 ${t.requester ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900">요청: ${escapeHtml(t.requester)}</span>` : ''}
                 <span class="font-bold text-sm text-slate-900 ${t.status === '완료' ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</span>
                 ${dday ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${dday.cls}">${dday.label}</span>` : ''}
@@ -1001,7 +1032,7 @@
               </div>
             </div>
           </div>
-          <button type="button" onclick="event.stopPropagation();cycleTaskStatus('${t.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold border shrink-0 transition ${getStatusBadgeClass(t.status)}" title="클릭하여 다음 단계로 변경">
+          <button type="button" onclick="event.stopPropagation();cycleTaskStatus('${t.id}')" class="px-2.5 py-1 rounded-full text-xs font-bold border shrink-0 transition ${getStatusBadgeClass(t.status)}">
             ${t.status}
           </button>
         </div>
@@ -1090,6 +1121,10 @@
       }
 
       subtaskDraftAssignees = [];
+      const subDueEl = document.getElementById('subtaskDueDateInput');
+      if (subDueEl) {
+        subDueEl.value = document.getElementById('inputEndDate')?.value || new Date().toISOString().slice(0, 10);
+      }
       refreshModalControls();
       modal.classList.remove('hidden');
       modal.classList.add('flex');
@@ -1147,14 +1182,14 @@
 
       const assGrid = document.getElementById('modalAssigneesGrid');
       if (assGrid) {
-        assGrid.innerHTML = ALL_MEMBERS.map(m =>
+        assGrid.innerHTML = ASSIGNEE_POOL.map(m =>
           `<button type="button" onclick="toggleModalAssignee('${m}')" class="px-2.5 py-1 rounded-lg text-xs border transition ${getMemberChipStyle(m, modalAssignees.includes(m))}">${m}</button>`
         ).join('');
       }
 
       const subDraftGrid = document.getElementById('subtaskDraftAssigneesGrid');
       if (subDraftGrid) {
-        subDraftGrid.innerHTML = ALL_MEMBERS.map(m =>
+        subDraftGrid.innerHTML = ASSIGNEE_POOL.map(m =>
           `<button type="button" onclick="toggleSubtaskDraftAssignee('${m}')" class="px-2 py-0.5 rounded text-[11px] border transition ${getMemberChipStyle(m, subtaskDraftAssignees.includes(m))}">${m}</button>`
         ).join('');
       }
@@ -1176,6 +1211,7 @@
 
     function addSubtaskEntry() {
       const titleInput = document.getElementById('subtaskTitleInput');
+      const dueDateInput = document.getElementById('subtaskDueDateInput');
       const statusSel = document.getElementById('subtaskStatusSelect');
       const wrap = document.getElementById('subtaskDraftAssigneesWrap');
       const title = (titleInput?.value || '').trim();
@@ -1184,7 +1220,7 @@
           wrap.classList.add('ring-2', 'ring-rose-500', 'border-rose-400', 'bg-rose-50/40');
           setTimeout(() => wrap.classList.remove('ring-2', 'ring-rose-500', 'border-rose-400', 'bg-rose-50/40'), 1800);
         }
-        showToast('소업무 담당자를 먼저 정해주세요!');
+        showToast('소업무 담당자를 먼저 정해주세요! (미정 선택 가능)');
         return;
       }
       if (!title) {
@@ -1193,9 +1229,11 @@
         return;
       }
       const subSt = statusSel?.value || '대기';
+      const dueDate = dueDateInput?.value || document.getElementById('inputEndDate')?.value || '';
       modalSubtasks.push({
         id: 'sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
         title,
+        dueDate,
         status: subSt,
         assignees: [...subtaskDraftAssignees]
       });
@@ -1243,11 +1281,13 @@
       listEl.innerHTML = modalSubtasks.map((s, idx) => {
         const st = s.status || (s.done ? '완료' : '대기');
         const names = Array.isArray(s.assignees) ? s.assignees.join(', ') : (s.assignee || '');
+        const dueBadge = s.dueDate ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold shrink-0"><i class="fa-regular fa-calendar mr-0.5"></i>${escapeHtml(s.dueDate)}</span>` : '';
         return `
           <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-teal-100 text-xs">
             <div class="flex items-center gap-2 min-w-0 flex-1">
               <button type="button" onclick="cycleSubtaskStatus(${idx})" class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 ${getStatusBadgeClass(st)}">${st}</button>
               <span class="font-medium text-slate-800 truncate ${st === '완료' ? 'line-through text-slate-400' : ''}">${escapeHtml(s.title)}</span>
+              ${dueBadge}
               ${names ? `<span class="text-[11px] text-teal-700 font-semibold shrink-0">(${escapeHtml(names)})</span>` : ''}
             </div>
             <button type="button" onclick="removeSubtaskEntry(${idx})" class="text-slate-400 hover:text-rose-600 p-1"><i class="fa-solid fa-xmark"></i></button>
@@ -1310,7 +1350,8 @@
     }
 
     function processFilesBackgroundUpload(fileList) {
-      if (!settings.gasUrl) {
+      const targetUrl = settings.gasUrl || DEFAULT_GAS_URL;
+      if (!targetUrl) {
         showToast('먼저 톱니바퀴 설정에서 Apps Script URL을 확인해 주세요.');
         return;
       }
@@ -1332,7 +1373,7 @@
               reader.onerror = reject;
               reader.readAsDataURL(file);
             });
-            const res = await fetch(settings.gasUrl, {
+            const res = await fetch(targetUrl, {
               method: 'POST',
               headers: { 'Content-Type': 'text/plain;charset=utf-8' },
               body: JSON.stringify({
@@ -1345,7 +1386,7 @@
               })
             });
             const data = await res.json();
-            if (!data.ok) throw new Error(data.error || '업로드 실패');
+            if (!data || !data.ok) throw new Error((data && data.error) || '업로드 실패');
 
             const modalIdx = modalDriveLinks.findIndex(d => d.tempId === tempId);
             if (modalIdx >= 0) {
@@ -1555,7 +1596,7 @@
       const req = document.getElementById('inputRequester')?.value || '-';
       const period = `${document.getElementById('inputStartDate')?.value || ''} ~ ${document.getElementById('inputEndDate')?.value || ''}`;
       const notes = document.getElementById('inputNotes')?.value || '-';
-      const subsHtml = modalSubtasks.map(s => `<li>[${s.status || '대기'}] ${escapeHtml(s.title)} (${(s.assignees || []).join(', ') || '미지정'})</li>`).join('') || '<li>없음</li>';
+      const subsHtml = modalSubtasks.map(s => `<li>[${s.status || '대기'}] ${escapeHtml(s.title)}${s.dueDate ? ` (마감: ${escapeHtml(s.dueDate)})` : ''} - ${(s.assignees || []).join(', ') || '미정'}</li>`).join('') || '<li>없음</li>';
       const logsHtml = modalLogs.map(l => `<li>[${escapeHtml(l.author)}] ${escapeHtml(l.text)} (${escapeHtml(l.time || '')})</li>`).join('') || '<li>없음</li>';
 
       const win = window.open('', '_blank');
@@ -1796,7 +1837,7 @@
         .replace(/"/g, '&quot;');
     }
 
-    initApp();
+    window.addEventListener('DOMContentLoaded', initApp);
   </script>
 </body>
 </html>
