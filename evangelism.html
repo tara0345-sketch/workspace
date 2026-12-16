@@ -523,7 +523,7 @@
     const BOARD_MEMBERS = ['태성호', '김송규', '최광균', '한준희', '강덕원', '김선도', '최덕용'];
     const EVANGELISM_MEMBERS = ['김동환', '최석원', '양한길', '이상호', '김현철', '정찬우'];
     const ALL_MEMBERS = [...EVANGELISM_MEMBERS, ...BOARD_MEMBERS];
-    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzY176MBYAKfjIHHjJUWQkEdHoGIbt6kJcqgE_uw-2_NO6eVTtsyjUCMV_C0jVNs--Cnw/exec';
+    const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzKTqobjRn9FrW2lcpJT0XUehU3p2ti3SVpAqVOMUZiI7OKV8tkaFlE_ljXr49uSmJciA/exec';
     const STORAGE_KEY = 'evangelism_workspace_tasks_v1';
     const SETTINGS_KEY = 'evangelism_workspace_settings_v1';
 // ... existing code ... -->
@@ -531,8 +531,13 @@
       try {
         const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY));
         if (saved) settings = { ...settings, ...saved };
-        if (!settings.gasUrl || settings.gasUrl.includes('AKfycbz7m75yL48H_e51_7X0wQ1Y3k90r0rZ2n2r4E0N0m4M3T6p9L1H8c3W')) {
+        if (
+          !settings.gasUrl ||
+          settings.gasUrl.includes('AKfycbz7m75yL48H_e51_7X0wQ1Y3k90r0rZ2n2r4E0N0m4M3T6p9L1H8c3W') ||
+          settings.gasUrl.includes('AKfycbzY176MBYAKfjIHHjJUWQkEdHoGIbt6kJcqgE_uw-2_NO6eVTtsyjUCMV_C0jVNs--Cnw')
+        ) {
           settings.gasUrl = DEFAULT_GAS_URL;
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
         }
       } catch (e) {}
       updateSyncBadge();
