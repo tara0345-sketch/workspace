@@ -106,6 +106,7 @@
           <select id="statusFilter" onchange="renderAll()" class="px-2 py-1 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-indigo-500">
             <option value="ALL">상태: 전체</option>
             <option value="ACTIVE">진행중</option>
+            <option value="대기">대기</option>
             <option value="시작">시작</option>
             <option value="준비">준비</option>
             <option value="완료">완료</option>
@@ -249,7 +250,8 @@
 
         <div>
           <label class="block text-xs font-bold text-slate-600 mb-1.5">전체 진행 상태</label>
-          <div class="grid grid-cols-3 gap-2">
+          <div class="grid grid-cols-4 gap-2">
+            <button type="button" onclick="selectModalStatus('대기')" id="statusOpt-대기" class="py-2 rounded-lg border text-xs font-bold transition">대기</button>
             <button type="button" onclick="selectModalStatus('시작')" id="statusOpt-시작" class="py-2 rounded-lg border text-xs font-bold transition">시작</button>
             <button type="button" onclick="selectModalStatus('준비')" id="statusOpt-준비" class="py-2 rounded-lg border text-xs font-bold transition">준비</button>
             <button type="button" onclick="selectModalStatus('완료')" id="statusOpt-완료" class="py-2 rounded-lg border text-xs font-bold transition">완료</button>
@@ -266,13 +268,14 @@
           <div class="flex items-center justify-between">
             <label class="text-xs font-bold text-indigo-900 flex items-center gap-1.5">
               <i class="fa-solid fa-sitemap text-indigo-600"></i>
-              <span>세부 소업무 분배 (소업무 · 진행자 · 시작/준비/완료)</span>
+              <span>세부 소업무 분배 (소업무 · 진행자 · 대기/시작/준비/완료 · 무제한)</span>
             </label>
             <span id="subtaskProgressLabel" class="text-[11px] font-semibold text-indigo-700">0건</span>
           </div>
           <div class="flex flex-col sm:flex-row gap-1.5">
             <input type="text" id="subtaskTitleInput" placeholder="소업무명 (예: 식사인원모집)" class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addSubtaskEntry();}" />
             <select id="subtaskStatusSelect" class="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
+              <option value="대기">대기</option>
               <option value="시작">시작</option>
               <option value="준비">준비</option>
               <option value="완료">완료</option>
@@ -402,7 +405,8 @@
     const BOARD_MEMBERS = ['태성호', '김송규', '최광균', '한준희', '강덕원', '김선도', '최덕용'];
     const EVANGELISTS = ['남궁은', '김문식', '김선석', '이준혁', '이건호', '김용준'];
     const ALL_MEMBERS = [...BOARD_MEMBERS, ...EVANGELISTS];
-    const SUBTASK_STATUSES = ['시작', '준비', '완료'];
+    const TASK_STATUSES = ['대기', '시작', '준비', '완료'];
+    const SUBTASK_STATUSES = ['대기', '시작', '준비', '완료'];
 
     const STORAGE_KEY = 'volunteer_workspace_tasks_final_v3';
     const SETTINGS_KEY = 'volunteer_workspace_settings_final_v3';
@@ -487,7 +491,7 @@
 
     function normalizeSubtaskStatus(st) {
       if (st && SUBTASK_STATUSES.includes(st.status)) return st.status;
-      return st && st.done ? '완료' : '시작';
+      return st && st.done ? '완료' : '대기';
     }
 
     function normalizeSubtaskAssignees(st) {
@@ -952,11 +956,11 @@
           : `<span class="px-1.5 py-0.5 rounded text-[11px] font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 shrink-0">회장단</span>`;
 
         const statusStyle = {
+          '대기': 'bg-amber-50 text-amber-800 border-amber-300 hover:bg-amber-100',
           '시작': 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200',
           '준비': 'bg-blue-50 text-blue-700 border-blue-300 hover:bg-blue-100',
           '완료': 'bg-emerald-50 text-emerald-700 border-emerald-300 hover:bg-emerald-100'
-        }[t.status] || 'bg-slate-100 text-slate-700';
-
+        }[t.status] || 'bg-amber-50 text-amber-800';
         const rowBg = isDone
           ? 'bg-slate-50/50 hover:bg-slate-100/70'
           : (t.important ? 'bg-amber-50/40 hover:bg-amber-50/80' : 'bg-white hover:bg-slate-50');
@@ -1080,8 +1084,8 @@
     async function cycleTaskStatus(id) {
       const idx = tasks.findIndex(t => t.id === id);
       if (idx === -1) return;
-      const order = ['시작', '준비', '완료'];
-      const next = order[(order.indexOf(tasks[idx].status) + 1) % order.length];
+      const curIdx = TASK_STATUSES.indexOf(tasks[idx].status);
+      const next = TASK_STATUSES[(curIdx + 1) % TASK_STATUSES.length];
       tasks[idx].status = next;
       saveLocalTasks();
       renderAll();
@@ -1097,7 +1101,7 @@
       const logSection = document.getElementById('logSection');
 
       document.getElementById('subtaskTitleInput').value = '';
-      document.getElementById('subtaskStatusSelect').value = '시작';
+      document.getElementById('subtaskStatusSelect').value = '대기';
       subtaskDraftAssignees = [];
       openSubtaskPickerIdx = -1;
       document.getElementById('driveLabelInput').value = '';
@@ -1115,7 +1119,7 @@
         document.getElementById('inputNotes').value = t.notes || '';
 
         modalCategory = t.category || '봉사회장단';
-        modalStatus = t.status || '시작';
+        modalStatus = TASK_STATUSES.includes(t.status) ? t.status : '대기';
         modalAssignees = [...(t.assignees || [])];
         modalImportant = Boolean(t.important);
         modalLogs = [...(t.logs || [])];
@@ -1147,7 +1151,7 @@
         document.getElementById('inputNotes').value = '';
 
         modalCategory = currentCategory === 'ALL' ? '봉사회장단' : currentCategory;
-        modalStatus = '시작';
+        modalStatus = '대기';
         modalAssignees = currentMember !== 'ALL' ? [currentMember] : [];
         modalImportant = false;
         modalLogs = [];
@@ -1177,8 +1181,8 @@
       document.getElementById('assigneePoolLabel').textContent = '진행자 선택';
 
       document.getElementById('uploadProgressText').textContent = isEv
-        ? '전도인실 전용 드라이브 폴더로 자동 저장'
-        : '봉사회장단 전체업무 폴더로 자동 저장';
+        ? `전도인실 > ${new Date().getFullYear()}년 > 업무제목 폴더로 자동 저장`
+        : `봉사회장단 > ${new Date().getFullYear()}년 > 업무제목 폴더로 자동 저장`;
 
       renderSubtaskDraftAssignees();
       document.getElementById('logAuthor').innerHTML = ALL_MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
@@ -1214,7 +1218,7 @@
       const statusEl = document.getElementById('subtaskStatusSelect');
       const title = titleEl.value.trim();
       const assignees = [...subtaskDraftAssignees];
-      const status = SUBTASK_STATUSES.includes(statusEl.value) ? statusEl.value : '시작';
+      const status = SUBTASK_STATUSES.includes(statusEl.value) ? statusEl.value : '대기';
 
       if (!title) {
         alert('소업무 내용을 입력해 주세요.');
@@ -1256,7 +1260,7 @@
 
     function changeSubtaskStatus(index, newStatus) {
       if (!modalSubtasks[index]) return;
-      const st = SUBTASK_STATUSES.includes(newStatus) ? newStatus : '시작';
+      const st = SUBTASK_STATUSES.includes(newStatus) ? newStatus : '대기';
       modalSubtasks[index].status = st;
       modalSubtasks[index].done = st === '완료';
       renderModalSubtasks();
@@ -1308,6 +1312,7 @@
           `<option value="${s}" ${stVal === s ? 'selected' : ''}>${s}</option>`
         ).join('');
         const stColor = {
+          '대기': 'bg-amber-50 text-amber-800 border-amber-300',
           '시작': 'bg-slate-100 text-slate-700 border-slate-300',
           '준비': 'bg-blue-50 text-blue-700 border-blue-300',
           '완료': 'bg-emerald-50 text-emerald-700 border-emerald-300'
@@ -1336,7 +1341,7 @@
         return `
           <div class="bg-white px-2.5 py-1.5 rounded-lg border border-indigo-200/80 text-xs">
             <div class="flex items-center justify-between gap-1.5 flex-wrap sm:flex-nowrap">
-              <button type="button" onclick="cycleSubtaskStatus(${idx})" title="클릭하여 소업무 상태 변경(시작→준비→완료)" class="flex items-center gap-1.5 min-w-0 flex-1 text-left">
+              <button type="button" onclick="cycleSubtaskStatus(${idx})" title="클릭하여 소업무 상태 변경(대기→시작→준비→완료)" class="flex items-center gap-1.5 min-w-0 flex-1 text-left">
                 <span class="truncate font-semibold ${stVal === '완료' ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(st.title)}</span>
               </button>
               <div class="flex items-center gap-1 flex-wrap shrink-0">
@@ -1443,7 +1448,8 @@
       }
 
       const statusEl = document.getElementById('uploadProgressText');
-      statusEl.textContent = `'${file.name}' (${modalCategory} 폴더) 업로드 중...`;
+      const currentTaskTitle = document.getElementById('inputTitle').value.trim() || '기타업무';
+      statusEl.textContent = `'${file.name}' (${new Date().getFullYear()}년/${currentTaskTitle}) 업로드 중...`;
       updateSyncBadge('syncing');
 
       try {
@@ -1458,6 +1464,7 @@
           body: JSON.stringify({
             action: 'uploadFile',
             category: modalCategory,
+            taskTitle: currentTaskTitle,
             fileName: file.name,
             mimeType: file.type || 'application/octet-stream',
             base64Data
@@ -1474,8 +1481,8 @@
           });
           renderModalDriveLinks();
           updateSyncBadge('synced');
-          statusEl.textContent = `${modalCategory} 폴더 연결 완료 (저장하기를 눌러 확정)`;
-          showToast('업무 파일이 지정된 드라이브 폴더에 업로드되었습니다.');
+          statusEl.textContent = `${data.file.folderPath || (new Date().getFullYear() + '년/' + currentTaskTitle)} 저장 완료 (저장하기를 눌러 확정)`;
+          showToast('업무 파일이 연도별 업무 폴더에 업로드되었습니다.');
         } else {
           updateSyncBadge('error');
           statusEl.textContent = '업로드 실패';
@@ -1531,7 +1538,7 @@
           : 'py-2 px-3 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-medium hover:bg-slate-50 transition';
       });
 
-      ['시작', '준비', '완료'].forEach(s => {
+      ['대기', '시작', '준비', '완료'].forEach(s => {
         const btn = document.getElementById(`statusOpt-${s}`);
         btn.className = modalStatus === s
           ? 'py-2 rounded-lg border-2 border-indigo-600 bg-indigo-50 text-indigo-700 text-xs font-bold transition'
