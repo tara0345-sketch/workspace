@@ -2,1450 +2,1104 @@
 <html lang="ko">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>봉사회장단 협업 워크스페이스</title>
-  <link id="dynamicManifest" rel="manifest" href="./manifest.json?v=2" />
-  <link rel="icon" type="image/png" href="./icon-board.png?v=2" />
-  <link rel="apple-touch-icon" sizes="180x180" href="./icon-board.png?v=2" />
-  <meta name="theme-color" content="#1e3a8a" />
-  <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
-  <meta name="apple-mobile-web-app-title" content="봉사회장단" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>봉사회장단 워크스페이스</title>
+  <meta name="theme-color" content="#3730a3" />
+  <link rel="manifest" href="./manifest.json" />
   <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <style>
-    @import url('https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css');
-    body {
-      font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, system-ui, Roboto, sans-serif;
-      background-color: #f8fafc;
-      color: #0f172a;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .no-scrollbar::-webkit-scrollbar { display: none; }
-    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-    @media (max-width: 639px) {
-      input[type="text"], input[type="url"], input[type="date"], select, textarea {
-        font-size: 16px !important;
-      }
-    }
+    * { -webkit-tap-highlight-color: transparent; }
+    body { font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Noto Sans KR', sans-serif; }
+    .drag-over { border-color: #0284c7 !important; background-color: #e0f2fe !important; }
+    .line-clamp-1 { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
   </style>
 </head>
-<body class="min-h-screen flex flex-col overflow-x-hidden">
-
-  <!-- 카카오톡 인앱 브라우저 감지 및 외부 브라우저 전환 배너 -->
-  <div id="kakaoInAppBanner" class="hidden bg-amber-400 text-slate-950 px-3 py-2.5 border-b border-amber-500 shadow-sm z-40">
-    <div class="max-w-7xl mx-auto flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-      <div class="flex items-start sm:items-center gap-2">
-        <i class="fa-solid fa-arrow-up-right-from-square text-sm mt-0.5 sm:mt-0 shrink-0"></i>
-        <span id="kakaoBannerText" class="font-bold leading-snug">카카오톡 브라우저에서는 앱 설치가 제한됩니다. 외부 브라우저로 열어주세요!</span>
-      </div>
-      <div class="flex items-center gap-1.5 shrink-0 self-end sm:self-auto">
-        <button type="button" onclick="openInExternalBrowser()" id="kakaoExternalBtn" class="px-3 py-1.5 rounded-lg bg-slate-900 text-white font-bold hover:bg-slate-800 transition">외부 브라우저 열기</button>
-        <button type="button" onclick="copyCurrentPageUrl()" class="px-2.5 py-1.5 rounded-lg bg-white/90 text-slate-900 font-semibold border border-amber-600/30 hover:bg-white transition">주소 복사</button>
-      </div>
-    </div>
-  </div>
+<body class="bg-slate-50 text-slate-900 min-h-screen">
 
   <!-- 상단 헤더 -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
-    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 flex items-center justify-between gap-2">
-      <div class="flex items-center gap-2 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-sm">
-          <i class="fa-solid fa-layer-group text-sm"></i>
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2 flex-wrap">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center shadow-sm shrink-0">
+          <i class="fa-solid fa-people-group text-base"></i>
         </div>
         <div class="min-w-0">
-          <div class="flex items-center gap-1.5">
-            <h1 class="text-sm sm:text-lg font-bold tracking-tight text-slate-900 truncate">
-              <span class="sm:hidden">봉사회장단</span>
-              <span class="hidden sm:inline">봉사회장단 워크스페이스</span>
-            </h1>
-            <span id="syncStatusBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-slate-100 text-slate-600 shrink-0">
-              <span class="w-1.5 h-1.5 rounded-full bg-slate-400"></span>연결 대기
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-sm sm:text-base font-extrabold text-slate-900 truncate">봉사회장단 워크스페이스</h1>
+            <span id="syncBadge" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              <span class="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse"></span>연결 중...
             </span>
           </div>
+          <p id="lastSyncText" class="text-[11px] text-slate-400">동기화 대기 중</p>
         </div>
       </div>
 
-      <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-        <span id="lastUpdatedText" class="hidden lg:inline text-[11px] text-slate-400 mr-1"></span>
-        <button type="button" onclick="openUserProfileModal()" id="currentUserBtn" title="내 이름 설정 및 수정" class="px-2 py-1.5 text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 rounded-lg transition flex items-center gap-1">
-          <i class="fa-solid fa-user-tag text-[11px]"></i>
-          <span id="currentUserNameLabel">내 이름</span>
+      <div class="flex items-center gap-1.5 flex-wrap justify-end">
+        <button id="userProfileBtn" onclick="openUserProfileModal()" class="px-2.5 py-1.5 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 text-xs font-bold flex items-center gap-1.5 transition">
+          <i class="fa-solid fa-user text-[11px]"></i>
+          <span id="currentUserLabel">이름 설정</span>
         </button>
-        <button type="button" onclick="openNotificationModal()" id="notifyCenterBtn" title="내 업무 알림함" class="relative p-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
-          <i class="fa-solid fa-bell"></i>
-          <span id="notifyBadgeCount" class="hidden absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[10px] font-bold flex items-center justify-center">0</span>
+
+        <button onclick="fetchFromSheet(true)" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-slate-50 text-slate-700 border border-slate-200 text-xs font-semibold flex items-center gap-1 transition" title="새로고침">
+          <i class="fa-solid fa-rotate text-[11px]"></i>
+          <span class="hidden sm:inline">새로고침</span>
         </button>
-        <button type="button" onclick="manualRefresh()" id="refreshBtn" title="구글 시트 새로고침" class="p-2 text-slate-600 hover:text-indigo-600 hover:bg-slate-100 rounded-lg transition text-sm">
-          <i class="fa-solid fa-rotate"></i>
-        </button>
-        <div id="installAppBtnWrap" class="hidden items-center bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg shadow-xs overflow-hidden transition">
-          <button type="button" onclick="triggerAppInstall()" id="installAppBtn" class="px-2 py-1.5 text-xs font-semibold flex items-center gap-1">
+
+        <!-- 설치 버튼 (설치 후 자동 숨김 + 닫기 버튼) -->
+        <div id="installBtnWrap" class="hidden items-center bg-emerald-600 text-white rounded-lg overflow-hidden shadow-xs">
+          <button type="button" onclick="triggerInstall()" class="px-2.5 py-1.5 text-xs font-bold hover:bg-emerald-700 flex items-center gap-1 transition">
             <i class="fa-solid fa-mobile-screen-button"></i>
             <span>설치</span>
           </button>
-          <button type="button" onclick="dismissInstallButton()" title="설치 버튼 숨기기" class="px-1.5 py-1.5 text-[10px] hover:bg-emerald-800/60 border-l border-emerald-500/70 transition">
+          <button type="button" onclick="dismissInstallBtn()" class="px-1.5 py-1.5 text-xs hover:bg-emerald-800 border-l border-emerald-500/60" title="숨기기">
             <i class="fa-solid fa-xmark"></i>
           </button>
         </div>
-        <button type="button" onclick="openSettingsModal()" title="구글 시트 및 드라이브 설정" class="p-2 text-xs font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg transition">
-          <i class="fa-solid fa-gear"></i>
+
+        <button onclick="openSettingsModal()" class="w-8 h-8 rounded-lg bg-white hover:bg-slate-50 text-slate-600 border border-slate-200 flex items-center justify-center transition" title="설정">
+          <i class="fa-solid fa-gear text-xs"></i>
         </button>
-        <button type="button" onclick="openTaskModal()" class="px-2.5 sm:px-3 py-1.5 text-xs sm:text-sm font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition flex items-center gap-1 shadow-sm">
+
+        <button onclick="openTaskModal()" class="px-3 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
           <i class="fa-solid fa-plus"></i>
           <span>새 업무</span>
         </button>
       </div>
     </div>
-
-    <!-- 카테고리 탭 & 뷰 전환 바 -->
-    <div class="bg-slate-50/80 border-t border-slate-100">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-1 bg-slate-200/70 p-1 rounded-lg">
-          <button type="button" onclick="setCategoryFilter('ALL')" id="catTab-ALL" class="px-2.5 sm:px-3 py-1 rounded-md text-xs sm:text-sm font-semibold transition">
-            전체 <span id="catCount-ALL" class="ml-0.5 text-[11px] opacity-80">0</span>
-          </button>
-          <button type="button" onclick="setCategoryFilter('전도인실')" id="catTab-전도인실" class="px-2.5 sm:px-3 py-1 rounded-md text-xs sm:text-sm font-semibold transition">
-            전도인실 <span id="catCount-전도인실" class="ml-0.5 text-[11px] opacity-80">0</span>
-          </button>
-          <button type="button" onclick="setCategoryFilter('봉사회장단')" id="catTab-봉사회장단" class="px-2.5 sm:px-3 py-1 rounded-md text-xs sm:text-sm font-semibold transition">
-            봉사회장단 <span id="catCount-봉사회장단" class="ml-0.5 text-[11px] opacity-80">0</span>
-          </button>
-        </div>
-
-        <div class="flex items-center gap-1.5 sm:gap-2 flex-wrap">
-          <button type="button" onclick="toggleMyTasksOnly()" id="myTasksFilterBtn" class="px-2.5 py-1 rounded-lg text-xs font-bold border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50 transition flex items-center gap-1">
-            <i class="fa-solid fa-user-check"></i>
-            <span>내 할 일만</span>
-          </button>
-          <a id="sharedDriveRootBtn" href="#" target="_blank" rel="noopener" class="hidden px-2.5 py-1 rounded-lg text-xs font-semibold border border-sky-200 bg-sky-50 text-sky-700 hover:bg-sky-100 transition items-center gap-1">
-            <i class="fa-brands fa-google-drive"></i>
-            <span class="hidden sm:inline">공용 드라이브</span>
-          </a>
-          <button type="button" onclick="toggleImportantOnly()" id="importantFilterBtn" class="px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-amber-50 transition flex items-center gap-1">
-            <i class="fa-solid fa-star text-amber-400"></i>
-            <span>중요만</span>
-          </button>
-          <select id="statusFilter" onchange="renderAll()" class="px-2 py-1 rounded-lg text-xs font-medium border border-slate-200 bg-white text-slate-700 focus:outline-none focus:border-indigo-500">
-            <option value="ALL">상태: 전체</option>
-            <option value="ACTIVE">진행중</option>
-            <option value="대기">대기</option>
-            <option value="시작">시작</option>
-            <option value="준비">준비</option>
-            <option value="완료">완료</option>
-          </select>
-          <div class="flex items-center bg-slate-200/70 p-0.5 rounded-lg">
-            <button type="button" onclick="setViewMode('LIST')" id="viewBtn-LIST" class="px-2 py-1 rounded-md text-xs font-semibold transition">
-              <i class="fa-solid fa-list"></i><span class="hidden sm:inline ml-1">리스트</span>
-            </button>
-            <button type="button" onclick="setViewMode('CALENDAR')" id="viewBtn-CALENDAR" class="px-2 py-1 rounded-md text-xs font-semibold transition">
-              <i class="fa-regular fa-calendar"></i><span class="hidden sm:inline ml-1">달력</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 요청자 원클릭 필터 버튼 바 -->
-    <div id="requesterFilterRow" class="bg-amber-50/40 border-t border-slate-100">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        <span class="text-[11px] font-bold text-amber-800 mr-1 shrink-0"><i class="fa-solid fa-paper-plane mr-1"></i>요청자:</span>
-        <div id="requesterFilterBar" class="flex items-center gap-1.5 shrink-0"></div>
-      </div>
-    </div>
-
-    <!-- 진행자 원클릭 필터 버튼 바 -->
-    <div class="bg-white border-t border-slate-100">
-      <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-        <span class="text-[11px] font-semibold text-slate-400 mr-1 shrink-0"><i class="fa-solid fa-user-check mr-1"></i>진행자:</span>
-        <div id="memberFilterBar" class="flex items-center gap-1.5 shrink-0"></div>
-      </div>
-    </div>
   </header>
 
-  <!-- 메인 콘텐츠 -->
-  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-4">
-    <div class="mb-3 flex items-center justify-between gap-2">
-      <div class="relative flex-1 max-w-md">
-        <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
-        <input type="text" id="searchInput" oninput="renderAll()" placeholder="업무, 요청자, 소업무, 진행자, 자료명 검색..." class="w-full pl-8 pr-3 py-1.5 bg-white border border-slate-200 rounded-lg text-xs sm:text-sm focus:outline-none focus:border-indigo-500" />
-      </div>
-      <div class="text-xs text-slate-500 shrink-0" id="summaryCounter"></div>
+  <!-- 백그라운드 업로드 상태 배너 -->
+  <div id="uploadStatusBanner" class="hidden max-w-7xl mx-auto px-3 sm:px-5 pt-2">
+    <div class="bg-amber-50 border border-amber-200 text-amber-800 rounded-xl px-3.5 py-2 text-xs font-semibold flex items-center gap-2 shadow-2xs">
+      <i class="fa-solid fa-spinner fa-spin"></i>
+      <span id="uploadStatusText">파일을 구글 드라이브에 백그라운드 업로드 중입니다...</span>
     </div>
+  </div>
+
+  <!-- 메인 콘텐츠 -->
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-3">
+    <!-- 탭 & 필터 컨트롤 -->
+    <section class="bg-white rounded-2xl border border-slate-200 p-3 shadow-2xs space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button onclick="setCategoryFilter('전체')" id="catBtn_전체" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white">전체 <span id="cnt_all">0</span></button>
+          <button onclick="setCategoryFilter('전도인실')" id="catBtn_전도인실" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">전도인실 <span id="cnt_evang">0</span></button>
+          <button onclick="setCategoryFilter('봉사회장단')" id="catBtn_봉사회장단" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700">봉사회장단 <span id="cnt_board">0</span></button>
+        </div>
+
+        <div class="flex items-center gap-1.5 flex-wrap">
+          <button id="myTasksBtn" onclick="toggleMyTasks()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+            <i class="fa-solid fa-user-check mr-1 text-indigo-600"></i>내 할 일만
+          </button>
+          <button id="importantBtn" onclick="toggleImportantOnly()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+            <i class="fa-solid fa-star mr-1 text-amber-500"></i>중요만
+          </button>
+          <select id="statusFilterSelect" onchange="renderAll()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 focus:outline-none">
+            <option value="전체">상태: 전체</option>
+            <option value="대기">상태: 대기</option>
+            <option value="시작">상태: 시작</option>
+            <option value="준비">상태: 준비</option>
+            <option value="완료">상태: 완료</option>
+          </select>
+          <div class="inline-flex rounded-lg border border-slate-200 overflow-hidden">
+            <button id="viewBtnList" onclick="setViewMode('list')" class="px-2.5 py-1.5 text-xs font-bold bg-indigo-600 text-white"><i class="fa-solid fa-list mr-1"></i>리스트</button>
+            <button id="viewBtnCal" onclick="setViewMode('calendar')" class="px-2.5 py-1.5 text-xs font-bold bg-white text-slate-600 hover:bg-slate-50"><i class="fa-regular fa-calendar mr-1"></i>달력</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- 요청자 / 진행자 필터 -->
+      <div class="space-y-1.5 pt-1 border-t border-slate-100">
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <span class="text-[11px] font-bold text-slate-500 shrink-0 mr-1"><i class="fa-solid fa-paper-plane text-amber-500 mr-1"></i>요청자:</span>
+          <div id="requesterFilterBar" class="flex items-center gap-1 shrink-0"></div>
+        </div>
+        <div class="flex items-center gap-1.5 overflow-x-auto pb-0.5">
+          <span class="text-[11px] font-bold text-slate-500 shrink-0 mr-1"><i class="fa-solid fa-users text-indigo-500 mr-1"></i>진행자:</span>
+          <div id="assigneeFilterBar" class="flex items-center gap-1 shrink-0"></div>
+        </div>
+      </div>
+
+      <!-- 검색 -->
+      <div class="flex items-center gap-2 pt-1">
+        <div class="relative flex-1">
+          <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 text-xs"></i>
+          <input id="searchInput" type="text" oninput="renderAll()" placeholder="업무, 요청자, 소업무, 진행자, 자료명 검색..." class="w-full pl-8 pr-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:border-indigo-500 focus:bg-white transition" />
+        </div>
+        <span id="totalFilteredCount" class="text-xs font-bold text-slate-500 shrink-0">총 0건</span>
+      </div>
+    </section>
 
     <!-- 리스트 뷰 -->
-    <div id="listViewSection" class="space-y-4">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <div class="px-4 py-2.5 bg-slate-50 border-b border-slate-200 flex items-center justify-between">
+    <section id="listViewSection" class="space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+        <div class="px-4 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <span class="text-xs font-bold text-slate-700">진행 중인 업무</span>
-            <span id="activeCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-700">0</span>
+            <h2 class="text-xs font-extrabold text-slate-800">진행 중인 업무</h2>
+            <span id="activeCountBadge" class="px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 text-[11px] font-bold">0</span>
           </div>
-          <span class="text-[11px] text-slate-400 hidden sm:inline">행 클릭: 상세/소업무 분배 · 상태 드롭다운: 변경 · 15초 자동 양방향 동기화</span>
+          <span class="text-[11px] text-slate-400 hidden sm:inline">행 클릭: 상세/소업무 확인 · 상태 드롭다운으로 변경</span>
         </div>
-        <div id="activeTaskList" class="divide-y divide-slate-100"></div>
+        <div id="activeTasksContainer" class="divide-y divide-slate-100"></div>
       </div>
 
-      <div id="completedWrapper" class="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-        <button type="button" onclick="toggleCompletedSection()" class="w-full px-4 py-2.5 bg-slate-50/70 hover:bg-slate-100/70 border-b border-slate-200 flex items-center justify-between transition">
+      <div class="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-2xs">
+        <button onclick="toggleCompletedSection()" class="w-full px-4 py-2.5 bg-slate-50/80 border-b border-slate-200 flex items-center justify-between text-left hover:bg-slate-100/80 transition">
           <div class="flex items-center gap-2">
-            <i id="completedChevron" class="fa-solid fa-chevron-down text-xs text-slate-400 transition-transform"></i>
-            <span class="text-xs font-bold text-slate-500">완료된 업무</span>
-            <span id="completedCountBadge" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-slate-200 text-slate-600">0</span>
+            <i id="completedChevron" class="fa-solid fa-chevron-down text-xs text-slate-500 transition-transform"></i>
+            <h2 class="text-xs font-extrabold text-slate-700">완료된 업무</h2>
+            <span id="completedCountBadge" class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 text-[11px] font-bold">0</span>
           </div>
           <span class="text-[11px] text-slate-400">접기/펼치기</span>
         </button>
-        <div id="completedTaskList" class="divide-y divide-slate-100 bg-slate-50/30"></div>
+        <div id="completedTasksContainer" class="divide-y divide-slate-100"></div>
       </div>
-    </div>
+    </section>
 
-    <!-- 캘린더 뷰 -->
-    <div id="calendarViewSection" class="hidden space-y-4">
-      <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4">
-        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+    <!-- 달력 뷰 (우리 업무 + 공유 구글 캘린더 통합) -->
+    <section id="calendarViewSection" class="hidden space-y-3">
+      <div class="bg-white rounded-2xl border border-slate-200 p-3 sm:p-4 shadow-2xs space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
           <div class="flex items-center gap-2">
-            <button type="button" onclick="changeMonth(-1)" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-left"></i></button>
-            <h2 id="calendarMonthTitle" class="text-base font-bold text-slate-800">2026년 12월</h2>
-            <button type="button" onclick="changeMonth(1)" class="p-1.5 rounded-lg hover:bg-slate-100 text-slate-600"><i class="fa-solid fa-chevron-right"></i></button>
+            <button onclick="changeCalendarMonth(-1)" class="w-8 h-8 rounded-lg border border-slate-200 hover:bg-slate-50 flex items-center justify-center"><i class="fa-solid fa-chevron-left text-xs"></i></button>
+            <h2 id="calendarTitle" class="text-sm sm:text-base font-extrabold text-slate-900 min-w-[110px] text-center">2026년 12월</h2>
+            <button onclick="changeCalendarMonth(1)" class="w-8 h-8 rounded-lg border border-slate-200 hover:bg-slate-50 flex items-center justify-center"><i class="fa-solid fa-chevron-right text-xs"></i></button>
+            <button onclick="goCalendarToday()" class="px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs font-bold hover:bg-slate-50">오늘</button>
           </div>
-          <div class="flex items-center gap-2 flex-wrap">
-            <div class="flex items-center gap-2 text-[11px] font-semibold text-slate-600 bg-slate-50 px-2.5 py-1 rounded-lg border border-slate-200">
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-indigo-500"></span>업무</span>
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-sky-500"></span>교회전체일정</span>
-              <span class="flex items-center gap-1"><span class="w-2 h-2 rounded-full bg-rose-500"></span>집회및설교일정</span>
-            </div>
-            <button type="button" onclick="resetToTodayMonth()" class="px-2.5 py-1 text-xs font-medium bg-slate-100 hover:bg-slate-200 rounded-lg text-slate-700">오늘</button>
+          <div class="flex items-center gap-2 text-[11px] font-bold flex-wrap">
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-indigo-500"></span>봉사회장단</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-teal-500"></span>전도인실</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-sky-500"></span>교회전체일정</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded bg-rose-500"></span>집회및설교일정</span>
           </div>
         </div>
-        <div class="grid grid-cols-7 text-center text-xs font-semibold text-slate-500 border-b border-slate-200 pb-2 mb-1">
-          <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-blue-500">토</div>
+        <div class="grid grid-cols-7 text-center text-[11px] font-bold text-slate-500 border-b border-slate-200 pb-1.5">
+          <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-sky-600">토</div>
         </div>
         <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
       </div>
-
-      <div id="embeddedCalendarBox" class="hidden bg-white rounded-xl border border-slate-200 shadow-sm p-4">
-        <h3 class="text-sm font-bold text-slate-800 mb-2"><i class="fa-brands fa-google text-indigo-600 mr-1.5"></i>연동된 공유 구글 캘린더</h3>
-        <div class="w-full h-[500px] rounded-lg overflow-hidden border border-slate-200">
-          <iframe id="googleCalendarIframe" src="" class="w-full h-full border-0"></iframe>
-        </div>
-      </div>
-    </div>
+    </section>
   </main>
 
-  <!-- 새 업무 등록 / 상세 보기 및 수정 모달 -->
-  <div id="taskModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-w-2xl w-full max-h-[92vh] sm:max-h-[90vh] flex flex-col overflow-hidden">
-      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-        <div class="flex items-center gap-2 min-w-0">
-          <h3 id="modalTitle" class="text-sm sm:text-base font-bold text-slate-900 truncate">새 업무 등록</h3>
-          <button type="button" onclick="toggleModalImportant()" id="modalImportantBtn" class="px-2 py-0.5 rounded-md text-xs font-semibold border border-slate-200 bg-white text-slate-500 hover:bg-amber-50 transition shrink-0">
-            <i class="fa-regular fa-star mr-1"></i>중요
-          </button>
-        </div>
-        <button type="button" onclick="closeTaskModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+  <!-- 업무 등록/수정 모달 -->
+  <div id="taskModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-2 sm:p-4 overflow-y-auto">
+    <div class="bg-white rounded-2xl w-full max-w-2xl max-h-[92vh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50">
+        <h3 id="modalTitle" class="text-sm font-extrabold text-slate-900">새 업무 등록</h3>
+        <button type="button" onclick="closeTaskModal()" class="w-8 h-8 rounded-lg hover:bg-slate-200 text-slate-500 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
       </div>
 
-      <div class="p-4 sm:p-5 overflow-y-auto space-y-4 text-sm">
+      <form id="taskForm" onsubmit="saveTask(event)" class="flex-1 overflow-y-auto p-4 space-y-4">
         <input type="hidden" id="editTaskId" />
 
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1.5">업무 구분 (전도인실 선택 시 전도인실 워크스페이스에 자동 공유)</label>
-          <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="selectModalCategory('전도인실')" id="catOpt-전도인실" class="py-2 px-3 rounded-lg border text-xs font-bold transition">전도인실 업무</button>
-            <button type="button" onclick="selectModalCategory('봉사회장단')" id="catOpt-봉사회장단" class="py-2 px-3 rounded-lg border text-xs font-bold transition">봉사회장단 업무</button>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
-          <div class="sm:col-span-2">
-            <label class="block text-xs font-bold text-slate-600 mb-1">메인 업무 내용 <span class="text-rose-500">*</span></label>
-            <input type="text" id="inputTitle" placeholder="예: 대전도집회" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
-          </div>
-          <div id="requesterFieldWrap">
-            <label class="block text-xs font-bold text-slate-600 mb-1">요청자</label>
-            <select id="inputRequester" class="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white text-xs sm:text-sm focus:outline-none focus:border-indigo-500"></select>
-          </div>
-        </div>
-
-        <div class="grid grid-cols-2 gap-3">
+        <!-- 구분 & 중요 & 상태 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">시작일 <span class="text-rose-500">*</span></label>
-            <input type="date" id="inputStartDate" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">업무 구분</label>
+            <div class="grid grid-cols-2 gap-1">
+              <button type="button" id="catSelect_봉사회장단" onclick="setModalCategory('봉사회장단')" class="py-1.5 rounded-lg text-xs font-bold border border-indigo-600 bg-indigo-600 text-white">봉사회장단</button>
+              <button type="button" id="catSelect_전도인실" onclick="setModalCategory('전도인실')" class="py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-600">전도인실</button>
+            </div>
           </div>
           <div>
-            <label class="block text-xs font-bold text-slate-600 mb-1">마감일 <span class="text-rose-500">*</span></label>
-            <input type="date" id="inputEndDate" class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500" />
-          </div>
-        </div>
-
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1.5">전체 진행 상태</label>
-          <div class="grid grid-cols-4 gap-2">
-            <button type="button" onclick="selectModalStatus('대기')" id="statusOpt-대기" class="py-2 rounded-lg border text-xs font-bold transition">대기</button>
-            <button type="button" onclick="selectModalStatus('시작')" id="statusOpt-시작" class="py-2 rounded-lg border text-xs font-bold transition">시작</button>
-            <button type="button" onclick="selectModalStatus('준비')" id="statusOpt-준비" class="py-2 rounded-lg border text-xs font-bold transition">준비</button>
-            <button type="button" onclick="selectModalStatus('완료')" id="statusOpt-완료" class="py-2 rounded-lg border text-xs font-bold transition">완료</button>
-          </div>
-        </div>
-
-        <div>
-          <label id="assigneePoolLabel" class="block text-xs font-bold text-slate-600 mb-1.5">진행자 선택</label>
-          <div id="modalAssigneesGrid" class="flex flex-wrap gap-1.5"></div>
-        </div>
-
-        <!-- 세부 소업무 분배 섹션: 수정, 개별 진행기록, 개별 파일 첨부 지원 -->
-        <div class="bg-indigo-50/50 border border-indigo-200/80 rounded-xl p-3 space-y-2.5">
-          <div class="flex items-center justify-between">
-            <label class="text-xs font-bold text-indigo-900 flex items-center gap-1.5">
-              <i class="fa-solid fa-sitemap text-indigo-600"></i>
-              <span>세부 소업무 분배 (수정 · 진행상황 기록 · 파일 첨부 가능)</span>
-            </label>
-            <span id="subtaskProgressLabel" class="text-[11px] font-semibold text-indigo-700">0건</span>
-          </div>
-          <div class="flex flex-col sm:flex-row gap-1.5">
-            <input type="text" id="subtaskTitleInput" placeholder="① 소업무명 입력 (예: 식사인원모집)" class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addSubtaskEntry();}" />
-            <input type="date" id="subtaskDueDateInput" title="소업무 마감일" class="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500" />
-            <select id="subtaskStatusSelect" class="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-700 focus:outline-none focus:border-indigo-500">
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">진행 상태</label>
+            <select id="inputStatus" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white focus:outline-none focus:border-indigo-500">
               <option value="대기">대기</option>
               <option value="시작">시작</option>
               <option value="준비">준비</option>
               <option value="완료">완료</option>
             </select>
-            <button type="button" onclick="addSubtaskEntry()" class="px-3 py-1.5 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-semibold shrink-0 transition">추가</button>
           </div>
-          <div id="subtaskDraftAssigneesWrap" class="bg-white rounded-lg p-2.5 border border-indigo-200 transition-all">
-            <div class="flex items-center justify-between mb-1.5">
-              <span class="text-[11px] font-bold text-indigo-900"><i class="fa-solid fa-user-plus mr-1 text-indigo-600"></i>② 소업무 담당자를 정해주세요 (복수 선택 · '미정' 가능)</span>
-              <span id="subtaskSelectedCountBadge" class="text-[10px] font-bold text-rose-600">담당자를 정해주세요</span>
-            </div>
-            <div id="subtaskDraftAssigneesGrid" class="flex flex-wrap gap-1"></div>
-          </div>
-          <div id="modalSubtasksList" class="space-y-2"></div>
-        </div>
-
-        <!-- 구글 드라이브 자료 링크 및 파일 업로드 섹션 -->
-        <div id="driveDropZone" ondragover="handleDriveDragOver(event)" ondragleave="handleDriveDragLeave(event)" ondrop="handleDriveDrop(event)" class="bg-sky-50/60 border border-sky-200/80 rounded-xl p-3 space-y-2.5 transition-colors">
-          <div class="flex items-center justify-between gap-2">
-            <label class="text-xs font-bold text-sky-900 flex items-center gap-1.5">
-              <i class="fa-brands fa-google-drive text-sky-600"></i>
-              <span>구글 드라이브 자료 · 파일 첨부 (다중 선택 가능)</span>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">중요 여부</label>
+            <label class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white cursor-pointer text-xs font-bold text-slate-700">
+              <input id="inputImportant" type="checkbox" class="accent-amber-500" />
+              <span><i class="fa-solid fa-star text-amber-500 mr-1"></i>중요 업무 표시</span>
             </label>
           </div>
-          <label for="officialFileInput" class="flex flex-col items-center justify-center gap-1 py-3.5 px-3 bg-white/90 hover:bg-sky-100/60 border-2 border-dashed border-sky-300 rounded-xl cursor-pointer transition text-center">
-            <div class="flex items-center gap-1.5 text-xs font-bold text-sky-800">
-              <i class="fa-solid fa-cloud-arrow-up text-sky-600 text-sm"></i>
-              <span>파일 여러 개 선택 또는 PC에서 여기에 끌어다 놓기 (드래그&amp;드롭)</span>
-            </div>
-            <span id="uploadProgressText" class="text-[11px] text-sky-600 font-medium">사진·한글·엑셀·PDF 다중 업로드 가능 · 올리는 중 바로 [저장하기] 눌러도 자동 첨부됩니다</span>
-            <input type="file" id="officialFileInput" multiple accept="image/*,.pdf,.hwp,.hwpx,.xlsx,.xls,.csv,.doc,.docx,.txt,.zip" onchange="handleOfficialFileUpload(event)" class="hidden" />
-          </label>
-          <div class="flex flex-col sm:flex-row gap-1.5 pt-1">
-            <input type="text" id="driveLabelInput" placeholder="링크 자료명 (선택)" class="sm:w-40 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-sky-500" />
-            <input type="url" id="driveUrlInput" placeholder="구글 드라이브 URL 직접 붙여넣기..." class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-sky-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addDriveLinkEntry();}" />
-            <button type="button" onclick="addDriveLinkEntry()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-semibold shrink-0 transition">링크 추가</button>
+        </div>
+
+        <!-- 업무명 -->
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">업무명 *</label>
+          <input id="inputTitle" type="text" required placeholder="예: 1월 대전도집회, 봉사회월례회" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-semibold focus:outline-none focus:border-indigo-500" />
+        </div>
+
+        <!-- 일정 & 요청자 -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">시작일</label>
+            <input id="inputStartDate" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-indigo-500" />
           </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">마감일</label>
+            <input id="inputEndDate" type="date" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-indigo-500" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-bold text-slate-600 mb-1">요청자</label>
+            <select id="inputRequester" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs bg-white focus:outline-none focus:border-indigo-500"></select>
+          </div>
+        </div>
+
+        <!-- 진행자 (복수 선택, 미정 포함) -->
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1.5">진행자 / 담당자 (복수 선택 가능)</label>
+          <div id="modalAssigneesPool" class="flex flex-wrap gap-1.5"></div>
+        </div>
+
+        <!-- 세부 메모 -->
+        <div>
+          <label class="block text-[11px] font-bold text-slate-600 mb-1">세부 메모</label>
+          <textarea id="inputNotes" rows="2" placeholder="전체 업무 안내 사항이나 참고 메모를 입력하세요..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-indigo-500 resize-y"></textarea>
+        </div>
+
+        <!-- 세부 소업무 섹션 -->
+        <div class="bg-indigo-50/60 border border-indigo-200 rounded-xl p-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold text-indigo-900"><i class="fa-solid fa-list-check mr-1.5"></i>세부 소업무 (무제한 · 수정 · 개별 기록 · 파일)</span>
+            <span id="modalSubtaskSummary" class="text-[11px] font-bold text-indigo-700">0/0 완료</span>
+          </div>
+
+          <!-- 소업무 추가 폼: 순서 ① 소업무명·마감일·상태 → ② 담당자 선택 -->
+          <div class="bg-white rounded-xl border border-indigo-100 p-2.5 space-y-2">
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
+              <input id="newSubtaskTitle" type="text" placeholder="소업무명 입력 (예: 현수막 제작 요청)" class="sm:col-span-6 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-indigo-500" />
+              <input id="newSubtaskDueDate" type="date" title="소업무 마감일자" class="sm:col-span-3 px-2 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-indigo-500" />
+              <select id="newSubtaskStatus" class="sm:col-span-2 px-2 py-1.5 rounded-lg border border-slate-300 text-xs font-bold bg-white">
+                <option value="대기">대기</option>
+                <option value="시작">시작</option>
+                <option value="준비">준비</option>
+                <option value="완료">완료</option>
+              </select>
+              <button type="button" onclick="addModalSubtask()" class="sm:col-span-1 px-2 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold">추가</button>
+            </div>
+            <div id="newSubtaskAssigneeBox" class="pt-1 border-t border-slate-100 space-y-1 rounded-lg transition">
+              <div class="text-[10px] font-bold text-indigo-800">② 소업무 담당자를 정해주세요 (복수 선택 가능)</div>
+              <div id="newSubtaskAssigneesPool" class="flex flex-wrap gap-1"></div>
+            </div>
+          </div>
+
+          <div id="modalSubtasksList" class="space-y-1.5"></div>
+        </div>
+
+        <!-- 구글 드라이브 파일 첨부 (드래그 앤 드롭 + 다중 선택 + 백그라운드 업로드 + 업무 폴더 열기) -->
+        <div class="bg-sky-50/70 border border-sky-200 rounded-xl p-3 space-y-2">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-xs font-extrabold text-sky-900"><i class="fa-brands fa-google-drive mr-1.5"></i>구글 드라이브 자료 첨부 (업무 폴더 통합)</span>
+            <label class="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-700 text-white text-[11px] font-bold cursor-pointer transition shrink-0">
+              <i class="fa-solid fa-upload mr-1"></i>업무 파일 선택
+              <input id="modalFileInput" type="file" multiple accept="image/*,.pdf,.hwp,.hwpx,.xlsx,.xls,.csv,.doc,.docx,.txt,.zip" onchange="handleMainFileUpload(event)" class="hidden" />
+            </label>
+          </div>
+
+          <!-- PC 전용 드래그 앤 드롭 존 -->
+          <div id="mainDropZone" ondragover="handleDragOver(event)" ondragleave="handleDragLeave(event)" ondrop="handleMainDrop(event)" class="border-2 border-dashed border-sky-300 bg-white/80 rounded-xl p-3 text-center transition">
+            <i class="fa-solid fa-cloud-arrow-up text-sky-500 text-lg mb-1"></i>
+            <p class="text-xs font-bold text-sky-900">여기에 파일들을 끌어다 놓으세요 (여러 개 동시 가능)</p>
+            <p class="text-[10px] text-slate-500 mt-0.5">업로드를 기다리지 않고 바로 [저장하기]를 누르셔도 백그라운드에서 자동 첨부됩니다.</p>
+          </div>
+
+          <div class="flex items-center justify-between gap-2 pt-1">
+            <span class="text-[11px] text-sky-700/90 font-medium truncate">
+              <i class="fa-regular fa-folder-open mr-1"></i>이 업무와 소업무 파일은 모두 같은 업무 폴더에 자동 저장됩니다.
+            </span>
+            <button type="button" onclick="openCurrentTaskDriveFolder()" class="px-3 py-1.5 bg-sky-600 hover:bg-sky-700 text-white rounded-lg text-xs font-semibold shrink-0 transition flex items-center gap-1.5 shadow-2xs">
+              <i class="fa-brands fa-google-drive"></i>
+              <span>업무 폴더 열기</span>
+            </button>
+          </div>
+
           <div id="modalDriveLinksList" class="space-y-1"></div>
           <div id="modalImagePreviewBox" class="hidden pt-2 border-t border-sky-200/70 space-y-2">
-            <div class="text-[11px] font-bold text-sky-900">첨부 이미지 미리보기</div>
+            <div class="text-[11px] font-bold text-sky-800">이미지 미리보기</div>
             <div id="modalImagePreviewGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
           </div>
         </div>
 
-        <div>
-          <label class="block text-xs font-bold text-slate-600 mb-1">세부 내용 및 준비현황 요약</label>
-          <textarea id="inputNotes" rows="3" placeholder="장소, 준비물, 협의 사항 등 세부 내용을 자유롭게 기록하세요." class="w-full px-3 py-2 border border-slate-300 rounded-lg focus:outline-none focus:border-indigo-500"></textarea>
-        </div>
-
-        <div id="logSection" class="hidden border-t border-slate-200 pt-3">
-          <label class="block text-xs font-bold text-slate-600 mb-2">메인 업무 진행 상황 공유 기록</label>
-          <div class="flex flex-col sm:flex-row gap-1.5 mb-2">
-            <div class="flex items-center justify-between sm:justify-start gap-1.5 shrink-0">
-              <select id="logAuthor" class="flex-1 sm:flex-initial px-2.5 py-1.5 border border-slate-300 rounded-lg text-xs bg-white"></select>
-              <button type="button" onclick="addLogEntry()" class="sm:hidden px-3.5 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-semibold hover:bg-slate-700 shrink-0">기록</button>
-            </div>
-            <input type="text" id="logInput" placeholder="진행 경과 한 줄 남기기..." class="w-full sm:flex-1 min-w-0 px-3 py-1.5 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addLogEntry();}" />
-            <button type="button" onclick="addLogEntry()" class="hidden sm:inline-block px-3 py-1.5 bg-slate-800 text-white rounded-lg text-xs font-semibold hover:bg-slate-700 shrink-0">기록</button>
+        <!-- 진행 기록 -->
+        <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 space-y-2">
+          <div class="text-xs font-extrabold text-slate-800"><i class="fa-regular fa-comments mr-1.5"></i>전체 진행 기록</div>
+          <div class="flex flex-col sm:flex-row gap-1.5">
+            <select id="logAuthorSelect" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs font-semibold shrink-0"></select>
+            <textarea id="logTextInput" rows="2" placeholder="진행 상황을 자유롭게 입력하세요..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs focus:outline-none focus:border-indigo-500 resize-y"></textarea>
+            <button type="button" onclick="addModalLog()" class="px-3 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-white text-xs font-bold shrink-0">기록</button>
           </div>
-          <div id="logList" class="space-y-1.5 max-h-36 overflow-y-auto bg-slate-50 p-2.5 rounded-lg border border-slate-200 text-xs"></div>
+          <div id="modalLogsList" class="space-y-1.5 max-h-48 overflow-y-auto"></div>
         </div>
-      </div>
 
-      <div class="px-4 sm:px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-1.5 flex-wrap">
-          <button type="button" id="deleteTaskBtn" onclick="deleteCurrentTask()" class="hidden px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 rounded-lg transition">
+        <!-- 모달 하단 버튼 -->
+        <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 sticky bottom-0 bg-white pb-1">
+          <button type="button" id="deleteTaskBtn" onclick="deleteCurrentTask()" class="hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
             <i class="fa-regular fa-trash-can mr-1"></i>삭제
           </button>
-          <button type="button" id="cloneTaskBtn" onclick="cloneCurrentTask()" class="hidden px-2.5 py-1.5 text-xs font-semibold text-violet-700 bg-violet-50 hover:bg-violet-100 rounded-lg transition" title="소업무·담당자 구성을 복제해 새 업무로 등록">
-            <i class="fa-regular fa-copy mr-1"></i>복제
-          </button>
-          <button type="button" id="reportTaskBtn" onclick="printCurrentTaskReport()" class="hidden px-2.5 py-1.5 text-xs font-semibold text-slate-700 bg-slate-200/70 hover:bg-slate-200 rounded-lg transition" title="결과 보고서 인쇄/PDF 저장">
-            <i class="fa-solid fa-file-lines mr-1"></i>보고서
-          </button>
-          <button type="button" id="gcalAddBtn" onclick="openGoogleCalendarForCurrent()" class="hidden px-2.5 py-1.5 text-xs font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg transition">
-            <i class="fa-regular fa-calendar-plus mr-1"></i>구글캘린더
-          </button>
-          <button type="button" id="icsAlarmBtn" onclick="downloadIcsAlarmForCurrent()" class="hidden px-2.5 py-1.5 text-xs font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded-lg transition" title="아이폰 미리알림/캘린더 알람 파일 저장">
-            <i class="fa-regular fa-bell mr-1"></i>폰 알람(.ics)
-          </button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" onclick="closeTaskModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">취소</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shadow-sm">저장하기</button>
+          </div>
         </div>
-        <div class="flex items-center gap-2 ml-auto">
-          <button type="button" onclick="closeTaskModal()" class="px-4 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-lg transition">닫기</button>
-          <button type="button" id="saveTaskBtn" onclick="saveTask()" class="px-4 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg transition shadow-sm">저장하기</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- 내 이름 설정 모달 (모바일 정중앙 배치) -->
+  <div id="userProfileModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">내 이름 설정</h3>
+        <button type="button" onclick="closeUserProfileModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs text-slate-500">내 이름을 선택하면 <b>[내 할 일만]</b> 필터와 기록 작성자가 자동으로 지정됩니다.</p>
+      <div class="space-y-3">
+        <div>
+          <div class="text-[11px] font-bold text-indigo-700 mb-1.5">봉사회장단</div>
+          <div id="profileBoardMembers" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold text-teal-700 mb-1.5">전도인실</div>
+          <div id="profileEvangMembers" class="flex flex-wrap gap-1.5"></div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- 연동 및 백업 설정 모달 -->
-  <div id="settingsModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-w-lg w-full overflow-hidden">
-      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-        <h3 class="text-base font-bold text-slate-900">구글 시트 · 드라이브 · 캘린더 설정</h3>
-        <button type="button" onclick="closeSettingsModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
+  <!-- 설정 모달 -->
+  <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-lg p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">워크스페이스 설정</h3>
+        <button type="button" onclick="closeSettingsModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
       </div>
-      <div class="p-4 sm:p-5 space-y-4 text-xs sm:text-sm">
+      <div class="space-y-3 text-xs">
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">Google Apps Script 웹 앱 URL (봉사회장단 통합 시트)</label>
-          <input type="url" id="gasUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-indigo-500" />
-          <p class="text-[11px] text-slate-500 mt-1">'전도인실' 구분 업무는 전도인실 전용 시트(evangelism.html)와 자동으로 양방향 동기화됩니다.</p>
+          <label class="block font-bold text-slate-700 mb-1">봉사회장단 통합 시트 Apps Script URL</label>
+          <input id="settingGasUrl" type="url" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">공용 드라이브 바로가기 폴더 URL (선택)</label>
-          <input type="url" id="sharedDriveRootInput" placeholder="https://drive.google.com/drive/folders/..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-sky-500" />
+          <label class="block font-bold text-slate-700 mb-1">전도인실 전용 시트 Apps Script URL (양방향 동기화)</label>
+          <input id="settingEvangGasUrl" type="url" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
         </div>
         <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">공유 구글 캘린더 삽입(Embed) URL (선택)</label>
-          <input type="url" id="gcalEmbedInput" placeholder="https://calendar.google.com/calendar/embed?src=..." class="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-indigo-500" />
-        </div>
-        <div class="border-t border-slate-200 pt-3 flex items-center justify-between">
-          <span class="text-xs font-bold text-slate-700">데이터 백업 / 복원 (JSON)</span>
-          <div class="flex gap-2">
-            <button type="button" onclick="exportJsonBackup()" class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold">백업 다운로드</button>
-            <label class="px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-xs font-semibold cursor-pointer">
-              복원 불러오기
-              <input type="file" accept=".json" onchange="importJsonBackup(event)" class="hidden" />
-            </label>
-          </div>
+          <label class="block font-bold text-slate-700 mb-1">공용 구글 드라이브 폴더 URL (선택)</label>
+          <input id="settingSharedDriveUrl" type="url" placeholder="https://drive.google.com/drive/folders/..." class="w-full px-3 py-2 rounded-lg border border-slate-300" />
         </div>
       </div>
-      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end gap-2">
-        <button type="button" onclick="closeSettingsModal()" class="px-4 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-200 rounded-lg">닫기</button>
-        <button type="button" onclick="saveSettings()" class="px-4 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">설정 저장</button>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
+        <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">취소</button>
+        <button type="button" onclick="saveSettings()" class="px-4 py-2 rounded-lg bg-indigo-600 text-white text-xs font-bold">저장</button>
       </div>
     </div>
   </div>
 
   <!-- 토스트 알림 -->
-  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-900 text-white px-4 py-2 rounded-full text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-opacity z-50"></div>
-
-  <!-- 간편 이름 로그인 / 수정 모달 -->
-  <div id="userProfileModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 hidden items-center justify-center p-4">
-    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full overflow-hidden my-auto">
-      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-indigo-50/80">
-        <div class="flex items-center gap-2">
-          <i class="fa-solid fa-user-check text-indigo-600"></i>
-          <h3 class="text-sm sm:text-base font-bold text-slate-900">내 이름 설정 (비밀번호 없이 자동 기억)</h3>
-        </div>
-        <button type="button" id="closeUserModalBtn" onclick="closeUserProfileModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
-      </div>
-      <div class="p-4 sm:p-5 space-y-3.5 text-xs sm:text-sm">
-        <p class="text-xs text-slate-600 leading-relaxed">
-          본인 이름을 한 번만 선택하거나 입력해 두시면 다음부터 자동 로그인되며, <b>내 할 일 필터</b>와 <b>새 배정·마감 임박 알림</b>을 바로 받아보실 수 있습니다.
-        </p>
-        <div>
-          <div class="text-[11px] font-bold text-slate-500 mb-1.5">빠른 선택 (13인 명단)</div>
-          <div id="userQuickSelectGrid" class="flex flex-wrap gap-1.5"></div>
-        </div>
-        <div>
-          <label class="block text-xs font-bold text-slate-700 mb-1">이름 직접 입력 / 오타 수정</label>
-          <div class="flex gap-2">
-            <input type="text" id="userNameManualInput" placeholder="예: 최덕용" class="flex-1 px-3 py-2 border border-slate-300 rounded-lg text-sm focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter'){event.preventDefault();saveUserProfile();}" />
-            <button type="button" onclick="saveUserProfile()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-xs font-bold shrink-0">저장</button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <!-- 웹 자체 알림 센터 모달 -->
-  <div id="notificationModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-w-lg w-full max-h-[85vh] flex flex-col overflow-hidden">
-      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-slate-50">
-        <div class="flex items-center gap-2">
-          <i class="fa-solid fa-bell text-amber-500"></i>
-          <h3 class="text-sm sm:text-base font-bold text-slate-900">내 업무 알림 센터</h3>
-          <span id="notifyUserTag" class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-indigo-100 text-indigo-800"></span>
-        </div>
-        <button type="button" onclick="closeNotificationModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
-      </div>
-      <div class="px-4 py-2 bg-amber-50/70 border-b border-amber-100 flex items-center justify-between text-[11px] text-amber-900">
-        <span>새로 배정된 업무와 마감 임박(D-3 이내)·지연 업무를 자동 감지합니다.</span>
-        <button type="button" onclick="markAllNotificationsRead()" class="font-bold underline hover:text-amber-700 shrink-0 ml-2">모두 확인</button>
-      </div>
-      <div id="notificationListBox" class="p-4 overflow-y-auto space-y-2 text-xs flex-1"></div>
-      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-between items-center">
-        <button type="button" onclick="requestAppNotificationPermission()" class="text-xs font-semibold text-indigo-700 hover:underline"><i class="fa-regular fa-bell mr-1"></i>기기 푸시 알림 허용</button>
-        <button type="button" onclick="closeNotificationModal()" class="px-4 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">닫기</button>
-      </div>
-    </div>
-  </div>
-
-  <!-- 스마트폰 앱 설치 안내 모달 -->
-  <div id="installGuideModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="bg-white rounded-t-2xl sm:rounded-2xl shadow-xl max-w-md w-full overflow-hidden">
-      <div class="px-4 sm:px-5 py-3.5 border-b border-slate-200 flex items-center justify-between bg-indigo-50/70">
-        <div class="flex items-center gap-2">
-          <i class="fa-solid fa-mobile-screen-button text-indigo-600"></i>
-          <h3 class="text-sm sm:text-base font-bold text-slate-900">스마트폰 홈 화면에 앱 설치</h3>
-        </div>
-        <button type="button" onclick="closeInstallGuideModal()" class="text-slate-400 hover:text-slate-600 p-2 -mr-1"><i class="fa-solid fa-xmark text-lg"></i></button>
-      </div>
-      <div class="p-4 sm:p-5 space-y-3 text-xs sm:text-sm text-slate-700">
-        <div id="installKakaoWarningBox" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-300 space-y-2">
-          <div class="font-bold text-amber-900 flex items-center gap-1.5">
-            <i class="fa-solid fa-triangle-exclamation text-amber-600"></i>
-            <span>현재 카카오톡 브라우저로 열려 있습니다</span>
-          </div>
-          <p class="text-xs text-amber-900/90 leading-relaxed">
-            카톡 화면 안에서는 홈 화면 설치가 되지 않습니다. 아래 버튼으로 외부 브라우저(Safari / 삼성인터넷 / Chrome)를 먼저 열어주세요.
-          </p>
-          <div class="flex gap-2 pt-0.5">
-            <button type="button" onclick="openInExternalBrowser()" class="flex-1 py-2 rounded-lg bg-slate-900 text-white text-xs font-bold">외부 브라우저로 전환</button>
-            <button type="button" onclick="copyCurrentPageUrl()" class="px-3 py-2 rounded-lg bg-white border border-amber-400 text-amber-950 text-xs font-bold">주소 복사</button>
-          </div>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-          <div class="font-bold text-slate-900 flex items-center gap-1.5">
-            <i class="fa-brands fa-apple text-base"></i>
-            <span>아이폰 (Safari 브라우저)</span>
-          </div>
-          <p class="text-xs text-slate-600 leading-relaxed">
-            1. 카톡에서 열었다면 우측 하단 <span class="font-bold text-slate-900">[⋮] → [Safari로 열기]</span>를 누릅니다.<br />
-            2. Safari 하단 가운데 <span class="font-bold text-slate-900">[공유 버튼 (□↑)]</span> → <span class="font-bold text-indigo-700">[홈 화면에 추가]</span> → <span class="font-bold text-slate-900">[추가]</span>를 누릅니다.
-          </p>
-        </div>
-        <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-1.5">
-          <div class="font-bold text-slate-900 flex items-center gap-1.5">
-            <i class="fa-brands fa-android text-emerald-600 text-base"></i>
-            <span>갤럭시 / 안드로이드 (Chrome · 삼성인터넷)</span>
-          </div>
-          <p class="text-xs text-slate-600 leading-relaxed">
-            외부 브라우저로 열린 상태에서 상단 <span class="font-bold text-emerald-700">[설치]</span> 버튼 또는 브라우저 메뉴(<span class="font-bold text-slate-900">⋮ / ≡</span>) → <span class="font-bold text-emerald-700">[앱 설치 / 홈 화면에 추가]</span>를 누르시면 됩니다.
-          </p>
-        </div>
-      </div>
-      <div class="px-5 py-3 border-t border-slate-200 bg-slate-50 flex justify-end">
-        <button type="button" onclick="closeInstallGuideModal()" class="px-4 py-1.5 text-xs font-semibold bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg">확인</button>
-      </div>
-    </div>
-  </div>
+  <div id="toast" class="hidden fixed bottom-5 left-1/2 -translate-x-1/2 z-[100] bg-slate-900/95 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow-lg max-w-[92vw] text-center"></div>
 
   <script>
     const BOARD_MEMBERS = ['태성호', '김송규', '최광균', '한준희', '강덕원', '김선도', '최덕용'];
     const EVANGELISM_MEMBERS = ['남궁은', '김문식', '김선석', '이준혁', '이건호', '김용준'];
-    const ALL_MEMBERS = [...BOARD_MEMBERS, ...EVANGELISM_MEMBERS];
-    const ASSIGNEE_POOL = [...BOARD_MEMBERS, ...EVANGELISM_MEMBERS, '미정'];
+    const ALL_MEMBERS = [...BOARD_MEMBERS, ...EVANGELISM_MEMBERS, '미정'];
 
     const DEFAULT_GAS_URL = 'https://script.google.com/macros/s/AKfycbzY176MBYAKfjIHHjJUWQkEdHoGIbt6kJcqgE_uw-2_NO6eVTtsyjUCMV_C0jVNs--Cnw/exec';
-    const EVANGELISM_GAS_URL = 'https://script.google.com/macros/s/AKfycbzKTqobjRn9FrW2lcpJT0XUehU3p2ti3SVpAqVOMUZiI7OKV8tkaFlE_ljXr49uSmJciA/exec';
-    const DEFAULT_GCAL_EMBED_URL = 'https://calendar.google.com/calendar/embed?ctz=Asia%2FSeoul&src=5o0ebtk6qtej232np4bou9l41k%40group.calendar.google.com&color=%23039be5&src=stnl7meh8m5bupmas9kmhgo580%40group.calendar.google.com&color=%23e67c73';
-    const STORAGE_KEY = 'volunteer_workspace_tasks_v1';
-    const SETTINGS_KEY = 'volunteer_workspace_settings_v1';
-    const USER_NAME_KEY = 'volunteer_workspace_user_name_v1';
-    const NOTIFY_READ_KEY = 'volunteer_workspace_notify_read_v1';
-    const INSTALL_DISMISSED_KEY = 'volunteer_workspace_install_dismissed_v1';
+    const DEFAULT_EVANG_GAS_URL = 'https://script.google.com/macros/s/AKfycbzKTqobjRn9FrW2lcpJT0XUehU3p2ti3SVpAqVOMUZiI7OKV8tkaFlE_ljXr49uSmJciA/exec';
+    const SETTINGS_KEY = 'board_workspace_settings_v2';
+    const USER_KEY = 'board_workspace_user_v2';
+    const INSTALL_DISMISSED_KEY = 'board_workspace_install_dismissed_v1';
 
+    let settings = { gasUrl: DEFAULT_GAS_URL, evangGasUrl: DEFAULT_EVANG_GAS_URL, sharedDriveUrl: '' };
+    let currentUser = '';
     let tasks = [];
-    let calendarEvents = [];
-    let settings = { gasUrl: DEFAULT_GAS_URL, sharedDriveUrl: '', gcalEmbedUrl: DEFAULT_GCAL_EMBED_URL };
-    let selectedCategory = 'ALL';
-    let selectedRequester = 'ALL';
-    let selectedMember = 'ALL';
-    let onlyMyTasks = false;
-    let onlyImportant = false;
-    let viewMode = 'LIST';
-    let hideCompleted = false;
-    let calendarDate = new Date();
-    let isSyncingNow = false;
-    let deferredInstallPrompt = null;
+    let sharedCalendarEvents = [];
+    let categoryFilter = '전체';
+    let requesterFilter = '전체';
+    let assigneeFilter = '전체';
+    let myTasksOnly = false;
+    let importantOnly = false;
+    let viewMode = 'list';
+    let completedOpen = true;
+    let calYear = new Date().getFullYear();
+    let calMonth = new Date().getMonth();
 
     let modalCategory = '봉사회장단';
-    let modalStatus = '대기';
     let modalAssignees = [];
-    let modalLogs = [];
-    let modalImportant = false;
-    let modalDriveLinks = [];
     let modalSubtasks = [];
-    let subtaskDraftAssignees = [];
-    let editingSubtaskIdx = -1;
-    let editingSubtaskAssignees = [];
-    let expandedSubtaskIdx = -1;
-    let pendingUploadCount = 0;
+    let modalDriveLinks = [];
+    let modalLogs = [];
+    let newSubtaskAssignees = [];
+    let expandedSubtaskIds = new Set();
+    let editingSubtaskId = null;
     let activeEditingTaskId = null;
+    let pendingUploadCount = 0;
+    let deferredPrompt = null;
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(window.__toastTimer);
+      window.__toastTimer = setTimeout(() => el.classList.add('hidden'), 2800);
+    }
+
+    function nowTimeLabel() {
+      const d = new Date();
+      return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function getStatusClass(st) {
+      if (st === '완료') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
+      if (st === '준비') return 'bg-sky-100 text-sky-800 border-sky-200';
+      if (st === '시작') return 'bg-slate-200 text-slate-800 border-slate-300';
+      return 'bg-amber-100 text-amber-800 border-amber-200';
+    }
+
+    function extractDriveFileId(url) {
+      const m = String(url || '').match(/\/d\/([a-zA-Z0-9_-]+)/) || String(url || '').match(/[?&]id=([a-zA-Z0-9_-]+)/);
+      return m ? m[1] : '';
+    }
+
+    function getTodayStr() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function getDdayLabel(endDate, status) {
+      if (!endDate || status === '완료') return '';
+      const today = new Date(getTodayStr() + 'T00:00:00');
+      const target = new Date(endDate + 'T00:00:00');
+      if (isNaN(target.getTime())) return '';
+      const diff = Math.round((target - today) / 86400000);
+      if (diff === 0) return '<span class="px-1.5 py-0.5 rounded bg-rose-100 text-rose-700 text-[10px] font-bold">D-Day</span>';
+      if (diff > 0) return `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-700 border border-amber-200 text-[10px] font-bold">D-${diff}</span>`;
+      return `<span class="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-bold">D+${Math.abs(diff)}</span>`;
+    }
 
     function initApp() {
-      loadLocalState();
-      detectKakaoInAppBrowser();
+      try {
+        const saved = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
+        settings = { ...settings, ...saved };
+      } catch (e) {}
+      currentUser = localStorage.getItem(USER_KEY) || '';
+      updateUserUI();
       renderFilterBars();
-      setCategoryFilter('ALL');
-      setViewMode('LIST');
-      updateExternalLinksUI();
-      updateUserBadgeUI();
-      renderAll();
+      renderProfileModal();
+      populateSelects();
+      setupInstallPrompt();
 
-      if (!currentUserName) {
-        openUserProfileModal(true);
+      if (!currentUser) {
+        openUserProfileModal();
       }
       fetchFromSheet(false);
-      setInterval(() => {
-        if (!document.hidden && !isSyncingNow) {
-          fetchFromSheet(true);
+    }
+
+    function setupInstallPrompt() {
+      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+      const dismissed = localStorage.getItem(INSTALL_DISMISSED_KEY) === '1';
+      if (isStandalone || dismissed) return;
+      window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        const wrap = document.getElementById('installBtnWrap');
+        if (wrap && !localStorage.getItem(INSTALL_DISMISSED_KEY)) {
+          wrap.classList.remove('hidden');
+          wrap.classList.add('inline-flex');
         }
-      }, 15000);
-      document.addEventListener('visibilitychange', () => {
-        if (!document.hidden && !isSyncingNow) {
-          fetchFromSheet(true);
-        }
+      });
+      window.addEventListener('appinstalled', () => {
+        const wrap = document.getElementById('installBtnWrap');
+        if (wrap) wrap.classList.add('hidden');
       });
     }
 
-    function loadLocalState() {
-      try {
-        const savedTasks = localStorage.getItem(STORAGE_KEY);
-        if (savedTasks) {
-          const parsed = JSON.parse(savedTasks);
-          if (Array.isArray(parsed)) tasks = parsed;
-        }
-      } catch (e) { tasks = []; }
-
-      try {
-        const savedSettings = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}');
-        let resolvedUrl = DEFAULT_GAS_URL;
-        if (
-          savedSettings.gasUrl &&
-          savedSettings.gasUrl.includes('script.google.com') &&
-          savedSettings.gasUrl !== EVANGELISM_GAS_URL &&
-          !savedSettings.gasUrl.includes('AKfycbz7m75yL48H')
-        ) {
-          resolvedUrl = savedSettings.gasUrl;
-        }
-        settings = {
-          gasUrl: resolvedUrl,
-          sharedDriveUrl: savedSettings.sharedDriveUrl || '',
-          gcalEmbedUrl: savedSettings.gcalEmbedUrl || DEFAULT_GCAL_EMBED_URL
-        };
-        localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
-      } catch (e) {
-        settings = { gasUrl: DEFAULT_GAS_URL, sharedDriveUrl: '', gcalEmbedUrl: DEFAULT_GCAL_EMBED_URL };
+    async function triggerInstall() {
+      if (!deferredPrompt) return;
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      if (outcome === 'accepted') {
+        dismissInstallBtn();
       }
+      deferredPrompt = null;
+    }
 
-      try {
-        currentUserName = localStorage.getItem(USER_NAME_KEY) || '';
-        const parsedRead = JSON.parse(localStorage.getItem(NOTIFY_READ_KEY) || '[]');
-        readNotifyIds = Array.isArray(parsedRead) ? parsedRead : [];
-      } catch (e) {
-        readNotifyIds = [];
+    function dismissInstallBtn() {
+      localStorage.setItem(INSTALL_DISMISSED_KEY, '1');
+      const wrap = document.getElementById('installBtnWrap');
+      if (wrap) {
+        wrap.classList.add('hidden');
+        wrap.classList.remove('inline-flex');
       }
     }
 
-    function saveTasksToLocal() {
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(tasks)); } catch (e) {}
+    function updateUserUI() {
+      const lbl = document.getElementById('currentUserLabel');
+      if (lbl) lbl.textContent = currentUser || '이름 설정';
     }
 
-    function updateSyncBadge(state) {
-      const badge = document.getElementById('syncStatusBadge');
-      if (!badge) return;
-      if (state === 'OK') {
-        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>실시간 연동';
-      } else if (state === 'SYNCING') {
-        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200 shrink-0';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500 animate-ping"></span>동기화중';
-      } else if (state === 'ERROR') {
-        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-rose-50 text-rose-700 border border-rose-200 shrink-0';
-        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-rose-500"></span>연결 오류';
+    function populateSelects() {
+      const reqSel = document.getElementById('inputRequester');
+      const logSel = document.getElementById('logAuthorSelect');
+      const opts = '<option value="">선택 안함</option>' + ALL_MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
+      if (reqSel) reqSel.innerHTML = opts;
+      if (logSel) logSel.innerHTML = ALL_MEMBERS.map(m => `<option value="${m}" ${m === currentUser ? 'selected' : ''}>${m}</option>`).join('');
+    }
+
+    function renderProfileModal() {
+      const bEl = document.getElementById('profileBoardMembers');
+      const eEl = document.getElementById('profileEvangMembers');
+      if (bEl) {
+        bEl.innerHTML = BOARD_MEMBERS.map(m => `
+          <button type="button" onclick="selectCurrentUser('${m}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${currentUser === m ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100'}">${m}</button>
+        `).join('');
+      }
+      if (eEl) {
+        eEl.innerHTML = EVANGELISM_MEMBERS.map(m => `
+          <button type="button" onclick="selectCurrentUser('${m}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${currentUser === m ? 'bg-teal-600 text-white border-teal-600' : 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100'}">${m}</button>
+        `).join('');
       }
     }
 
-    function updateExternalLinksUI() {
-      const driveBtn = document.getElementById('sharedDriveRootBtn');
-      if (driveBtn) {
-        if (settings.sharedDriveUrl) {
-          driveBtn.href = settings.sharedDriveUrl;
-          driveBtn.classList.remove('hidden');
-          driveBtn.classList.add('inline-flex');
-        } else {
-          driveBtn.classList.add('hidden');
-          driveBtn.classList.remove('inline-flex');
-        }
-      }
-      const gcalBox = document.getElementById('embeddedCalendarBox');
-      const gcalIframe = document.getElementById('googleCalendarIframe');
-      if (gcalBox && gcalIframe) {
-        if (settings.gcalEmbedUrl) {
-          gcalIframe.src = settings.gcalEmbedUrl;
-          gcalBox.classList.remove('hidden');
-        } else {
-          gcalBox.classList.add('hidden');
-        }
-      }
-    }
-
-    function detectKakaoInAppBrowser() {
-      const ua = navigator.userAgent.toLowerCase();
-      if (ua.includes('kakaotalk')) {
-        const banner = document.getElementById('kakaoInAppBanner');
-        const warnBox = document.getElementById('installKakaoWarningBox');
-        if (banner) banner.classList.remove('hidden');
-        if (warnBox) warnBox.classList.remove('hidden');
-      }
-    }
-
-    function openInExternalBrowser() {
-      const ua = navigator.userAgent.toLowerCase();
-      if (/android/i.test(ua)) {
-        const urlNoProto = location.href.replace(/^https?:\/\//i, '');
-        location.href = `intent://${urlNoProto}#Intent;scheme=https;package=com.android.chrome;end`;
-      } else {
-        copyCurrentPageUrl();
-        showToast('주소가 복사되었습니다. Safari를 열어 붙여넣기 해주세요!');
-      }
-    }
-
-    function copyCurrentPageUrl() {
-      copyTextFallback(location.href, '현재 페이지 주소가 복사되었습니다.');
-    }
-
-    function updateUserBadgeUI() {
-      const lbl = document.getElementById('currentUserNameLabel');
-      const tag = document.getElementById('notifyUserTag');
-      if (lbl) lbl.textContent = currentUserName || '내 이름';
-      if (tag) tag.textContent = currentUserName || '미설정';
-      refreshNotifications();
+    function selectCurrentUser(name) {
+      currentUser = name;
+      localStorage.setItem(USER_KEY, name);
+      updateUserUI();
+      renderProfileModal();
+      populateSelects();
+      closeUserProfileModal();
+      showToast(`${name}님으로 설정되었습니다.`);
+      renderAll();
     }
 
     function openUserProfileModal() {
-      const modal = document.getElementById('userProfileModal');
-      const grid = document.getElementById('userQuickSelectGrid');
-      const input = document.getElementById('userNameManualInput');
-      if (grid) {
-        grid.innerHTML = ALL_MEMBERS.map(m => {
-          const active = currentUserName === m;
-          const cls = active
-            ? 'bg-indigo-600 text-white border-indigo-600 font-bold'
-            : getMemberChipStyle(m, false);
-          return `<button type="button" onclick="selectQuickUserName('${m}')" class="px-2.5 py-1 rounded-lg text-xs border transition ${cls}">${m}</button>`;
-        }).join('');
-      }
-      if (input) input.value = currentUserName || '';
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
+      renderProfileModal();
+      document.getElementById('userProfileModal').classList.remove('hidden');
     }
-
     function closeUserProfileModal() {
-      const modal = document.getElementById('userProfileModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
+      document.getElementById('userProfileModal').classList.add('hidden');
     }
 
-    function selectQuickUserName(name) {
-      const input = document.getElementById('userNameManualInput');
-      if (input) input.value = name;
-      saveUserProfile();
+    function openSettingsModal() {
+      document.getElementById('settingGasUrl').value = settings.gasUrl || '';
+      document.getElementById('settingEvangGasUrl').value = settings.evangGasUrl || '';
+      document.getElementById('settingSharedDriveUrl').value = settings.sharedDriveUrl || '';
+      document.getElementById('settingsModal').classList.remove('hidden');
     }
-
-    function saveUserProfile() {
-      const val = (document.getElementById('userNameManualInput')?.value || '').trim();
-      if (!val) {
-        showToast('이름을 선택하거나 입력해 주세요.');
-        return;
-      }
-      currentUserName = val;
-      try { localStorage.setItem(USER_NAME_KEY, currentUserName); } catch (e) {}
-      updateUserBadgeUI();
-      closeUserProfileModal();
-      renderAll();
-      showToast(`'${currentUserName}'님으로 자동 로그인 설정되었습니다.`);
+    function closeSettingsModal() {
+      document.getElementById('settingsModal').classList.add('hidden');
     }
-
-    function normalizeSubtask(s) {
-      return {
-        ...s,
-        assignees: Array.isArray(s.assignees) ? s.assignees : (s.assignee ? [s.assignee] : []),
-        logs: Array.isArray(s.logs) ? s.logs : [],
-        driveLinks: Array.isArray(s.driveLinks) ? s.driveLinks : []
-      };
-    }
-
-    async function fetchFromSheet(silent = false) {
-      const targetUrl = settings.gasUrl || DEFAULT_GAS_URL;
-      if (!targetUrl) return;
-      isSyncingNow = true;
-      if (!silent) updateSyncBadge('SYNCING');
-      try {
-        const sep = targetUrl.includes('?') ? '&' : '?';
-        const evSep = EVANGELISM_GAS_URL.includes('?') ? '&' : '?';
-        const [boardRes, evangRes] = await Promise.all([
-          fetch(`${targetUrl}${sep}t=${Date.now()}`, { method: 'GET' }),
-          fetch(`${EVANGELISM_GAS_URL}${evSep}t=${Date.now()}`, { method: 'GET' }).catch(() => null)
-        ]);
-        const data = await boardRes.json();
-        if (!data || !data.ok) throw new Error((data && data.error) || '시트 응답 오류');
-
-        if (Array.isArray(data.calendarEvents)) {
-          calendarEvents = data.calendarEvents;
-        }
-
-        let evangTasksFromDedicated = [];
-        if (evangRes) {
-          try {
-            const evData = await evangRes.json();
-            if (evData && evData.ok && Array.isArray(evData.tasks)) {
-              evangTasksFromDedicated = evData.tasks;
-            }
-          } catch (e) {}
-        }
-
-        const mergedMap = new Map();
-        (data.tasks || []).forEach(t => {
-          mergedMap.set(String(t.id), {
-            ...t,
-            category: t.category || '봉사회장단',
-            assignees: Array.isArray(t.assignees) ? t.assignees : [],
-            logs: Array.isArray(t.logs) ? t.logs : [],
-            driveLinks: Array.isArray(t.driveLinks) ? t.driveLinks : [],
-            subtasks: Array.isArray(t.subtasks) ? t.subtasks.map(normalizeSubtask) : []
-          });
-        });
-
-        const dedicatedIds = new Set(evangTasksFromDedicated.map(t => String(t.id)));
-        evangTasksFromDedicated.forEach(t => {
-          mergedMap.set(String(t.id), {
-            ...t,
-            category: '전도인실',
-            assignees: Array.isArray(t.assignees) ? t.assignees : [],
-            logs: Array.isArray(t.logs) ? t.logs : [],
-            driveLinks: Array.isArray(t.driveLinks) ? t.driveLinks : [],
-            subtasks: Array.isArray(t.subtasks) ? t.subtasks.map(normalizeSubtask) : []
-          });
-        });
-
-        tasks = Array.from(mergedMap.values());
-
-        const missingInEvang = tasks.filter(t => t.category === '전도인실' && !dedicatedIds.has(String(t.id)));
-        for (const mt of missingInEvang) {
-          postToSpecificSheet(EVANGELISM_GAS_URL, { action: 'upsert', task: mt });
-        }
-
-        saveTasksToLocal();
-        updateSyncBadge('OK');
-        const nowStr = new Date().toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-        const lbl = document.getElementById('lastUpdatedText');
-        if (lbl) lbl.textContent = `동기화 ${nowStr}`;
-        refreshNotifications();
-        renderAll();
-        if (!silent) showToast('구글 시트와 동기화되었습니다.');
-      } catch (err) {
-        console.error(err);
-        updateSyncBadge('ERROR');
-        if (!silent) showToast('시트 연결 오류: 배포 권한(모든 사용자)을 확인해 주세요.');
-      } finally {
-        isSyncingNow = false;
-      }
-    }
-
-    function manualRefresh() {
-      fetchFromSheet(false);
-    }
-
-    async function postToSpecificSheet(url, payload) {
-      if (!url) return;
-      try {
-        await fetch(url, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-      } catch (e) {
-        console.error('브릿지 동기화 오류:', e);
-      }
-    }
-
-    async function postToSheet(payload) {
-      const targetUrl = settings.gasUrl || DEFAULT_GAS_URL;
-      if (!targetUrl) return;
-      updateSyncBadge('SYNCING');
-      try {
-        const res = await fetch(targetUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify(payload)
-        });
-        const data = await res.json();
-        if (!data || !data.ok) throw new Error((data && data.error) || '저장 오류');
-
-        if (payload.action === 'upsert' && payload.task) {
-          if (payload.task.category === '전도인실') {
-            await postToSpecificSheet(EVANGELISM_GAS_URL, payload);
-          } else {
-            await postToSpecificSheet(EVANGELISM_GAS_URL, { action: 'delete', id: payload.task.id });
-          }
-        } else if (payload.action === 'delete' && payload.id) {
-          await postToSpecificSheet(EVANGELISM_GAS_URL, payload);
-        }
-
-        updateSyncBadge('OK');
-      } catch (err) {
-        console.error(err);
-        updateSyncBadge('ERROR');
-        showToast('구글 시트 저장 중 오류가 발생했습니다.');
-      }
-    }
-
-    function getMemberChipStyle(name, isSelected) {
-      if (name === '미정') {
-        if (isSelected) {
-          return 'bg-slate-700 text-white border-slate-700 shadow-xs font-bold';
-        }
-        return 'bg-slate-100 text-slate-700 border-slate-300 hover:bg-slate-200 font-semibold';
-      }
-      const isBoard = BOARD_MEMBERS.includes(name);
-      if (isSelected) {
-        return isBoard
-          ? 'bg-blue-600 text-white border-blue-600 shadow-xs font-bold'
-          : 'bg-pink-600 text-white border-pink-600 shadow-xs font-bold';
-      }
-      return isBoard
-        ? 'bg-blue-50/80 text-blue-800 border-blue-200 hover:bg-blue-100'
-        : 'bg-pink-50/80 text-pink-800 border-pink-200 hover:bg-pink-100';
+    function saveSettings() {
+      settings.gasUrl = document.getElementById('settingGasUrl').value.trim() || DEFAULT_GAS_URL;
+      settings.evangGasUrl = document.getElementById('settingEvangGasUrl').value.trim() || DEFAULT_EVANG_GAS_URL;
+      settings.sharedDriveUrl = document.getElementById('settingSharedDriveUrl').value.trim();
+      localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings));
+      closeSettingsModal();
+      showToast('설정이 저장되었습니다.');
+      fetchFromSheet(true);
     }
 
     function renderFilterBars() {
-      const reqBar = document.getElementById('requesterFilterBar');
-      const memBar = document.getElementById('memberFilterBar');
-      if (reqBar) {
-        const allCls = selectedRequester === 'ALL'
-          ? 'bg-slate-900 text-white border-slate-900 font-bold'
-          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
-        reqBar.innerHTML = `<button type="button" onclick="setRequesterFilter('ALL')" class="px-2.5 py-1 rounded-full text-xs border transition ${allCls}">전체</button>` +
-          ALL_MEMBERS.map(m => `<button type="button" onclick="setRequesterFilter('${m}')" class="px-2.5 py-1 rounded-full text-xs border transition ${getMemberChipStyle(m, selectedRequester === m)}">${m}</button>`).join('');
-      }
-      if (memBar) {
-        const allCls = selectedMember === 'ALL'
-          ? 'bg-slate-900 text-white border-slate-900 font-bold'
-          : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
-        memBar.innerHTML = `<button type="button" onclick="setMemberFilter('ALL')" class="px-2.5 py-1 rounded-full text-xs border transition ${allCls}">전체</button>` +
-          ASSIGNEE_POOL.map(m => `<button type="button" onclick="setMemberFilter('${m}')" class="px-2.5 py-1 rounded-full text-xs border transition ${getMemberChipStyle(m, selectedMember === m)}">${m}</button>`).join('');
-      }
+      const makeBtn = (name, active, type) => {
+        const isEvang = EVANGELISM_MEMBERS.includes(name);
+        const cls = active
+          ? 'bg-slate-900 text-white border-slate-900'
+          : name === '전체'
+            ? 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+            : isEvang
+              ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
+              : 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100';
+        return `<button type="button" onclick="setPersonFilter('${type}','${name}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition shrink-0 ${cls}">${name}</button>`;
+      };
+      const rEl = document.getElementById('requesterFilterBar');
+      const aEl = document.getElementById('assigneeFilterBar');
+      if (rEl) rEl.innerHTML = ['전체', ...BOARD_MEMBERS, ...EVANGELISM_MEMBERS].map(m => makeBtn(m, requesterFilter === m, 'req')).join('');
+      if (aEl) aEl.innerHTML = ['전체', ...BOARD_MEMBERS, ...EVANGELISM_MEMBERS, '미정'].map(m => makeBtn(m, assigneeFilter === m, 'asg')).join('');
+    }
+
+    function setPersonFilter(type, name) {
+      if (type === 'req') requesterFilter = name;
+      else assigneeFilter = name;
+      renderFilterBars();
+      renderAll();
     }
 
     function setCategoryFilter(cat) {
-      selectedCategory = cat;
-      ['ALL', '전도인실', '봉사회장단'].forEach(c => {
-        const btn = document.getElementById(`catTab-${c}`);
+      categoryFilter = cat;
+      ['전체', '전도인실', '봉사회장단'].forEach(c => {
+        const btn = document.getElementById('catBtn_' + c);
         if (!btn) return;
-        btn.className = selectedCategory === c
-          ? 'px-2.5 sm:px-3 py-1 rounded-md text-xs sm:text-sm font-bold bg-white text-indigo-700 shadow-xs transition'
-          : 'px-2.5 sm:px-3 py-1 rounded-md text-xs sm:text-sm font-semibold text-slate-600 hover:text-slate-900 transition';
+        btn.className = c === cat
+          ? 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white'
+          : 'px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-700';
       });
       renderAll();
     }
 
-    function setRequesterFilter(name) {
-      selectedRequester = selectedRequester === name && name !== 'ALL' ? 'ALL' : name;
-      renderFilterBars();
-      renderAll();
-    }
-
-    function setMemberFilter(name) {
-      selectedMember = selectedMember === name && name !== 'ALL' ? 'ALL' : name;
-      renderFilterBars();
-      renderAll();
-    }
-
-    function toggleMyTasksOnly() {
-      if (!currentUserName) {
+    function toggleMyTasks() {
+      if (!currentUser) {
         openUserProfileModal();
+        showToast('먼저 내 이름을 선택해 주세요.');
         return;
       }
-      onlyMyTasks = !onlyMyTasks;
-      const btn = document.getElementById('myTasksFilterBtn');
-      if (btn) {
-        btn.className = onlyMyTasks
-          ? 'px-2.5 py-1 rounded-lg text-xs font-bold border border-indigo-600 bg-indigo-600 text-white transition flex items-center gap-1 shadow-xs'
-          : 'px-2.5 py-1 rounded-lg text-xs font-bold border border-indigo-200 bg-white text-indigo-700 hover:bg-indigo-50 transition flex items-center gap-1';
-      }
+      myTasksOnly = !myTasksOnly;
+      const btn = document.getElementById('myTasksBtn');
+      btn.className = myTasksOnly
+        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 text-white border border-indigo-600 transition'
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition';
       renderAll();
     }
 
     function toggleImportantOnly() {
-      onlyImportant = !onlyImportant;
-      const btn = document.getElementById('importantFilterBtn');
-      if (btn) {
-        btn.className = onlyImportant
-          ? 'px-2.5 py-1 rounded-lg text-xs font-bold border border-amber-400 bg-amber-100 text-amber-900 transition flex items-center gap-1'
-          : 'px-2.5 py-1 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-600 hover:bg-amber-50 transition flex items-center gap-1';
-      }
+      importantOnly = !importantOnly;
+      const btn = document.getElementById('importantBtn');
+      btn.className = importantOnly
+        ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-amber-500 text-white border border-amber-500 transition'
+        : 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition';
       renderAll();
     }
 
     function setViewMode(mode) {
       viewMode = mode;
-      document.getElementById('listViewSection').classList.toggle('hidden', mode !== 'LIST');
-      document.getElementById('calendarViewSection').classList.toggle('hidden', mode !== 'CALENDAR');
-      document.getElementById('viewBtn-LIST').className = mode === 'LIST'
-        ? 'px-2 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition'
-        : 'px-2 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
-      document.getElementById('viewBtn-CALENDAR').className = mode === 'CALENDAR'
-        ? 'px-2 py-1 rounded-md text-xs font-semibold bg-white text-slate-900 shadow-xs transition'
-        : 'px-2 py-1 rounded-md text-xs font-semibold text-slate-600 hover:text-slate-900 transition';
+      const isList = mode === 'list';
+      document.getElementById('listViewSection').classList.toggle('hidden', !isList);
+      document.getElementById('calendarViewSection').classList.toggle('hidden', isList);
+      document.getElementById('viewBtnList').className = isList ? 'px-2.5 py-1.5 text-xs font-bold bg-indigo-600 text-white' : 'px-2.5 py-1.5 text-xs font-bold bg-white text-slate-600';
+      document.getElementById('viewBtnCal').className = !isList ? 'px-2.5 py-1.5 text-xs font-bold bg-indigo-600 text-white' : 'px-2.5 py-1.5 text-xs font-bold bg-white text-slate-600';
       renderAll();
     }
 
     function toggleCompletedSection() {
-      hideCompleted = !hideCompleted;
-      document.getElementById('completedTaskList').classList.toggle('hidden', hideCompleted);
-      document.getElementById('completedChevron').style.transform = hideCompleted ? 'rotate(-90deg)' : 'rotate(0deg)';
+      completedOpen = !completedOpen;
+      document.getElementById('completedTasksContainer').classList.toggle('hidden', !completedOpen);
+      document.getElementById('completedChevron').classList.toggle('-rotate-90', !completedOpen);
     }
 
-    function getDDayInfo(endDateStr, status) {
-      if (!endDateStr || status === '완료') return null;
-      const today = new Date();
-      today.setHours(0, 0, 0, 0);
-      const end = new Date(endDateStr + 'T00:00:00');
-      if (isNaN(end.getTime())) return null;
-      const diff = Math.round((end - today) / (1000 * 60 * 60 * 24));
-      if (diff < 0) return { label: `D+${Math.abs(diff)} 지연`, cls: 'bg-rose-100 text-rose-800 border-rose-300' };
-      if (diff === 0) return { label: 'D-Day', cls: 'bg-rose-600 text-white border-rose-600' };
-      if (diff <= 3) return { label: `D-${diff}`, cls: 'bg-amber-100 text-amber-900 border-amber-300' };
-      return null;
+    function setSyncBadge(ok, text) {
+      const el = document.getElementById('syncBadge');
+      if (!el) return;
+      el.className = ok
+        ? 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200'
+        : 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-bold bg-rose-50 text-rose-700 border border-rose-200';
+      el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full ${ok ? 'bg-emerald-500' : 'bg-rose-500'}"></span>${text}`;
     }
 
-    function getStatusBadgeClass(status) {
-      if (status === '완료') return 'bg-emerald-100 text-emerald-800 border-emerald-200';
-      if (status === '준비') return 'bg-blue-100 text-blue-800 border-blue-200';
-      if (status === '시작') return 'bg-slate-100 text-slate-700 border-slate-200';
-      return 'bg-amber-100 text-amber-800 border-amber-200';
+    async function fetchFromSheet(manual) {
+      try {
+        const res = await fetch(settings.gasUrl || DEFAULT_GAS_URL);
+        const data = await res.json();
+        if (!data || !data.ok) throw new Error((data && data.error) || '연동 오류');
+        tasks = Array.isArray(data.tasks) ? data.tasks : [];
+        if (Array.isArray(data.calendarEvents)) {
+          sharedCalendarEvents = data.calendarEvents;
+        }
+        setSyncBadge(true, '실시간 연동');
+        document.getElementById('lastSyncText').textContent = '동기화 ' + nowTimeLabel();
+        renderAll();
+        if (manual) showToast('최신 데이터를 불러왔습니다.');
+      } catch (err) {
+        setSyncBadge(false, '연결 오류');
+        if (manual) showToast('동기화 실패: ' + err.message);
+      }
+    }
+
+    async function syncTaskToSheets(action, payload) {
+      const targets = [settings.gasUrl || DEFAULT_GAS_URL];
+      const cat = payload.task ? payload.task.category : payload.category;
+      if (cat === '전도인실' && settings.evangGasUrl) {
+        targets.push(settings.evangGasUrl);
+      }
+      await Promise.allSettled(targets.map(url =>
+        fetch(url, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action, ...payload })
+        })
+      ));
     }
 
     function getFilteredTasks() {
       const q = (document.getElementById('searchInput')?.value || '').trim().toLowerCase();
-      const stFilter = document.getElementById('statusFilter')?.value || 'ALL';
+      const stFilter = document.getElementById('statusFilterSelect')?.value || '전체';
+
       return tasks.filter(t => {
-        if (selectedCategory !== 'ALL' && (t.category || '봉사회장단') !== selectedCategory) return false;
-        if (onlyImportant && !t.important) return false;
-        if (selectedRequester !== 'ALL' && t.requester !== selectedRequester) return false;
-        if (selectedMember !== 'ALL') {
-          const inMain = (t.assignees || []).includes(selectedMember);
-          const inSub = (t.subtasks || []).some(s => (s.assignees || []).includes(selectedMember) || s.assignee === selectedMember);
+        if (categoryFilter !== '전체' && t.category !== categoryFilter) return false;
+        if (stFilter !== '전체' && t.status !== stFilter) return false;
+        if (importantOnly && !t.important) return false;
+        if (requesterFilter !== '전체' && t.requester !== requesterFilter) return false;
+        if (assigneeFilter !== '전체') {
+          const inMain = (t.assignees || []).includes(assigneeFilter);
+          const inSub = (t.subtasks || []).some(s => (s.assignees || []).includes(assigneeFilter));
           if (!inMain && !inSub) return false;
         }
-        if (onlyMyTasks && currentUserName) {
-          const inMain = (t.assignees || []).includes(currentUserName);
-          const inSub = (t.subtasks || []).some(s => (s.assignees || []).includes(currentUserName) || s.assignee === currentUserName);
+        if (myTasksOnly && currentUser) {
+          const inMain = (t.assignees || []).includes(currentUser) || t.requester === currentUser;
+          const inSub = (t.subtasks || []).some(s => (s.assignees || []).includes(currentUser));
           if (!inMain && !inSub) return false;
         }
-        if (stFilter === 'ACTIVE' && t.status === '완료') return false;
-        if (stFilter !== 'ALL' && stFilter !== 'ACTIVE' && t.status !== stFilter) return false;
         if (q) {
-          const hay = [
-            t.title, t.category, t.requester, t.notes,
-            ...(t.assignees || []),
-            ...(t.subtasks || []).map(s => `${s.title} ${s.dueDate || ''} ${(s.assignees || []).join(' ')} ${(s.logs || []).map(l => l.text).join(' ')} ${(s.driveLinks || []).map(d => d.label || d.fileName || '').join(' ')}`),
-            ...(t.driveLinks || []).map(d => d.label || d.fileName || '')
-          ].join(' ').toLowerCase();
+          const subText = (t.subtasks || []).map(s => `${s.title} ${(s.assignees || []).join(' ')}`).join(' ');
+          const fileText = [
+            ...(t.driveLinks || []),
+            ...(t.subtasks || []).flatMap(s => s.driveLinks || [])
+          ].map(f => f.label || f.fileName || '').join(' ');
+          const hay = `${t.title} ${t.requester} ${(t.assignees || []).join(' ')} ${t.notes} ${subText} ${fileText}`.toLowerCase();
           if (!hay.includes(q)) return false;
         }
         return true;
-      }).sort((a, b) => {
-        if (Boolean(b.important) !== Boolean(a.important)) return b.important ? 1 : -1;
-        return (a.endDate || '9999-99-99').localeCompare(b.endDate || '9999-99-99');
       });
     }
 
     function renderAll() {
-      document.getElementById('catCount-ALL').textContent = tasks.length;
-      document.getElementById('catCount-전도인실').textContent = tasks.filter(t => t.category === '전도인실').length;
-      document.getElementById('catCount-봉사회장단').textContent = tasks.filter(t => (t.category || '봉사회장단') === '봉사회장단').length;
+      document.getElementById('cnt_all').textContent = tasks.length;
+      document.getElementById('cnt_evang').textContent = tasks.filter(t => t.category === '전도인실').length;
+      document.getElementById('cnt_board').textContent = tasks.filter(t => t.category !== '전도인실').length;
 
       const filtered = getFilteredTasks();
-      const activeTasks = filtered.filter(t => t.status !== '완료');
-      const completedTasks = filtered.filter(t => t.status === '완료');
+      document.getElementById('totalFilteredCount').textContent = `총 ${filtered.length}건`;
 
-      document.getElementById('activeCountBadge').textContent = activeTasks.length;
-      document.getElementById('completedCountBadge').textContent = completedTasks.length;
-      document.getElementById('summaryCounter').textContent = `총 ${filtered.length}건`;
+      const active = filtered.filter(t => t.status !== '완료');
+      const done = filtered.filter(t => t.status === '완료');
 
-      const activeListEl = document.getElementById('activeTaskList');
-      const compListEl = document.getElementById('completedTaskList');
+      document.getElementById('activeCountBadge').textContent = active.length;
+      document.getElementById('completedCountBadge').textContent = done.length;
 
-      activeListEl.innerHTML = activeTasks.length
-        ? activeTasks.map(renderTaskRowHtml).join('')
-        : '<div class="py-10 text-center text-xs text-slate-400">표시할 진행 중인 업무가 없습니다.</div>';
+      const activeEl = document.getElementById('activeTasksContainer');
+      const doneEl = document.getElementById('completedTasksContainer');
 
-      compListEl.innerHTML = completedTasks.length
-        ? completedTasks.map(renderTaskRowHtml).join('')
-        : '<div class="py-6 text-center text-xs text-slate-400">완료된 업무가 없습니다.</div>';
+      activeEl.innerHTML = active.length
+        ? active.map(renderTaskRow).join('')
+        : '<div class="p-8 text-center text-xs text-slate-400">표시할 진행 중인 업무가 없습니다.</div>';
+      doneEl.innerHTML = done.length
+        ? done.map(renderTaskRow).join('')
+        : '<div class="p-6 text-center text-xs text-slate-400">완료된 업무가 없습니다.</div>';
 
-      if (viewMode === 'CALENDAR') renderCalendar(filtered);
+      if (viewMode === 'calendar') renderCalendar();
     }
 
-    function renderTaskRowHtml(t) {
-      const cat = t.category || '봉사회장단';
-      const catCls = cat === '전도인실'
-        ? 'bg-teal-100 text-teal-800 border-teal-200'
-        : 'bg-indigo-100 text-indigo-800 border-indigo-200';
-      const dday = getDDayInfo(t.endDate, t.status);
-      const subs = t.subtasks || [];
-      const subDone = subs.filter(s => (s.status || (s.done ? '완료' : '대기')) === '완료').length;
-      const subFilesCount = subs.reduce((acc, s) => acc + ((s.driveLinks || []).length), 0);
-      const filesCount = (t.driveLinks || []).length + subFilesCount;
-      const starCls = t.important ? 'fa-solid fa-star text-amber-400' : 'fa-regular fa-star text-slate-300 hover:text-amber-400';
-
-      const assigneesHtml = (t.assignees || []).map(a => {
-        if (a === '미정') {
-          return `<span class="px-1.5 py-0.5 rounded text-[11px] font-semibold border bg-slate-100 text-slate-700 border-slate-300">${escapeHtml(a)}</span>`;
-        }
-        const isBoard = BOARD_MEMBERS.includes(a);
-        const cls = isBoard ? 'bg-blue-50 text-blue-700 border-blue-200' : 'bg-pink-50 text-pink-700 border-pink-200';
-        return `<span class="px-1.5 py-0.5 rounded text-[11px] font-medium border ${cls}">${escapeHtml(a)}</span>`;
-      }).join('');
+    function renderTaskRow(t) {
+      const isEvang = t.category === '전도인실';
+      const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
+      const doneSubs = subs.filter(s => s.status === '완료' || s.done).length;
+      const totalFiles = (t.driveLinks || []).length + subs.reduce((acc, s) => acc + ((s.driveLinks || []).length), 0);
 
       return `
-        <div onclick="openTaskModal('${t.id}')" class="px-3.5 sm:px-4 py-3 hover:bg-indigo-50/40 transition cursor-pointer flex items-start justify-between gap-3">
+        <div onclick="openTaskModal('${escapeHtml(t.id)}')" class="px-3.5 py-3 hover:bg-slate-50/90 cursor-pointer flex items-center justify-between gap-3 transition">
           <div class="flex items-start gap-2.5 min-w-0 flex-1">
-            <button type="button" onclick="event.stopPropagation();toggleTaskImportant('${t.id}')" class="mt-0.5 p-1 text-sm shrink-0">
-              <i class="${starCls}"></i>
+            <button type="button" onclick="event.stopPropagation(); toggleImportant('${escapeHtml(t.id)}')" class="mt-0.5 text-sm ${t.important ? 'text-amber-500' : 'text-slate-300 hover:text-amber-400'}">
+              <i class="fa-${t.important ? 'solid' : 'regular'} fa-star"></i>
             </button>
             <div class="min-w-0 flex-1 space-y-1">
-              <div class="flex flex-wrap items-center gap-1.5">
-                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${catCls}">${escapeHtml(cat)}</span>
-                ${t.requester ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900">요청: ${escapeHtml(t.requester)}</span>` : ''}
-                <span class="font-bold text-sm text-slate-900 ${t.status === '완료' ? 'line-through text-slate-400' : ''}">${escapeHtml(t.title)}</span>
-                ${dday ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold border ${dday.cls}">${dday.label}</span>` : ''}
-                ${subs.length ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200"><i class="fa-solid fa-list-check mr-0.5"></i>소업무 ${subDone}/${subs.length}</span>` : ''}
-                ${filesCount ? `<span class="px-1.5 py-0.5 rounded text-[10px] font-semibold bg-sky-50 text-sky-700 border border-sky-200"><i class="fa-solid fa-paperclip mr-0.5"></i>${filesCount}</span>` : ''}
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isEvang ? 'bg-teal-100 text-teal-800' : 'bg-indigo-100 text-indigo-800'}">${escapeHtml(t.category || '봉사회장단')}</span>
+                ${t.requester ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-bold">요청: ${escapeHtml(t.requester)}</span>` : ''}
+                <span class="text-sm font-bold text-slate-900">${escapeHtml(t.title)}</span>
+                ${getDdayLabel(t.endDate, t.status)}
+                ${subs.length ? `<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-700 text-[10px] font-bold"><i class="fa-solid fa-list-check mr-0.5"></i>소업무 ${doneSubs}/${subs.length}</span>` : ''}
+                ${totalFiles ? `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 text-[10px] font-bold"><i class="fa-solid fa-paperclip mr-0.5"></i>${totalFiles}</span>` : ''}
               </div>
-              <div class="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-                <span><i class="fa-regular fa-calendar mr-1"></i>${t.startDate || '-'} ~ ${t.endDate || '-'}</span>
-                ${assigneesHtml ? `<span class="text-slate-300">|</span><div class="flex flex-wrap gap-1">${assigneesHtml}</div>` : ''}
+              <div class="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-500">
+                ${(t.startDate || t.endDate) ? `<span><i class="fa-regular fa-calendar mr-1"></i>${escapeHtml(t.startDate || '')} ~ ${escapeHtml(t.endDate || '')}</span>` : ''}
+                <div class="flex items-center gap-1 flex-wrap">
+                  ${(t.assignees || []).map(a => `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${EVANGELISM_MEMBERS.includes(a) ? 'bg-rose-50 text-rose-700' : a === '미정' ? 'bg-slate-100 text-slate-500' : 'bg-indigo-50 text-indigo-700'}">${escapeHtml(a)}</span>`).join('')}
+                </div>
               </div>
             </div>
           </div>
-          <select onclick="event.stopPropagation()" onchange="changeTaskStatus('${t.id}', this.value)" aria-label="진행 상태 변경" class="px-2.5 py-1 rounded-full text-xs font-bold border shrink-0 transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-indigo-400 ${getStatusBadgeClass(t.status)}">
-            ${['대기', '시작', '준비', '완료'].map(st => `<option value="${st}" class="bg-white text-slate-800 font-semibold" ${t.status === st ? 'selected' : ''}>${st}</option>`).join('')}
-          </select>
+
+          <!-- 상태 드롭다운 (실수 클릭 방지) -->
+          <div onclick="event.stopPropagation()" class="shrink-0">
+            <select onchange="changeTaskStatus('${escapeHtml(t.id)}', this.value)" class="px-2.5 py-1.5 rounded-xl border text-xs font-bold cursor-pointer focus:outline-none ${getStatusClass(t.status)}">
+              <option value="대기" ${t.status === '대기' ? 'selected' : ''}>대기</option>
+              <option value="시작" ${t.status === '시작' ? 'selected' : ''}>시작</option>
+              <option value="준비" ${t.status === '준비' ? 'selected' : ''}>준비</option>
+              <option value="완료" ${t.status === '완료' ? 'selected' : ''}>완료</option>
+            </select>
+          </div>
         </div>
       `;
     }
 
     async function changeTaskStatus(id, newStatus) {
-      const task = tasks.find(t => t.id === id);
-      if (!task || task.status === newStatus) return;
-      task.status = newStatus;
-      saveTasksToLocal();
+      const t = tasks.find(x => x.id === id);
+      if (!t) return;
+      t.status = newStatus;
       renderAll();
-      showToast(`진행 상태가 '${newStatus}'(으)로 변경되었습니다.`);
-      await postToSheet({ action: 'upsert', task });
+      await syncTaskToSheets('upsert', { task: t });
+      showToast(`'${t.title}' 상태가 [${newStatus}](으)로 변경되었습니다.`);
     }
 
-    async function toggleTaskImportant(id) {
-      const task = tasks.find(t => t.id === id);
-      if (!task) return;
-      task.important = !task.important;
-      saveTasksToLocal();
+    async function toggleImportant(id) {
+      const t = tasks.find(x => x.id === id);
+      if (!t) return;
+      t.important = !t.important;
       renderAll();
-      await postToSheet({ action: 'upsert', task });
+      await syncTaskToSheets('upsert', { task: t });
     }
 
-    function openTaskModal(taskId = null) {
-      const modal = document.getElementById('taskModal');
-      const reqSelect = document.getElementById('inputRequester');
-      const logAuthorSelect = document.getElementById('logAuthor');
-      activeEditingTaskId = taskId || ('task_' + Date.now());
-      editingSubtaskIdx = -1;
-      editingSubtaskAssignees = [];
-      expandedSubtaskIdx = -1;
+    // --- 달력 렌더링 (우리 업무 + 공유 구글 캘린더) ---
+    function changeCalendarMonth(delta) {
+      calMonth += delta;
+      if (calMonth < 0) { calMonth = 11; calYear--; }
+      if (calMonth > 11) { calMonth = 0; calYear++; }
+      renderCalendar();
+    }
+    function goCalendarToday() {
+      const now = new Date();
+      calYear = now.getFullYear();
+      calMonth = now.getMonth();
+      renderCalendar();
+    }
 
-      if (reqSelect) {
-        reqSelect.innerHTML = '<option value="">선택 안함</option>' +
-          ALL_MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
-      }
-      if (logAuthorSelect) {
-        logAuthorSelect.innerHTML = ALL_MEMBERS.map(m => `<option value="${m}">${m}</option>`).join('');
-        if (currentUserName && ALL_MEMBERS.includes(currentUserName)) {
-          logAuthorSelect.value = currentUserName;
-        }
+    function renderCalendar() {
+      document.getElementById('calendarTitle').textContent = `${calYear}년 ${calMonth + 1}월`;
+      const firstDay = new Date(calYear, calMonth, 1).getDay();
+      const lastDate = new Date(calYear, calMonth + 1, 0).getDate();
+      const todayStr = getTodayStr();
+      const filteredTasks = getFilteredTasks();
+      const cells = [];
+
+      for (let i = 0; i < firstDay; i++) {
+        cells.push('<div class="min-h-[82px] sm:min-h-[100px] bg-slate-50/50 rounded-lg border border-slate-100"></div>');
       }
 
-      if (taskId) {
-        const t = tasks.find(item => item.id === taskId);
+      for (let d = 1; d <= lastDate; d++) {
+        const ds = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+        const isToday = ds === todayStr;
+
+        const dayTasks = filteredTasks.filter(t => {
+          const s = t.startDate || t.endDate;
+          const e = t.endDate || t.startDate;
+          return s && e && ds >= s && ds <= e;
+        });
+
+        const dayEvents = sharedCalendarEvents.filter(ev => ds >= ev.startDate && ds <= ev.endDate);
+
+        cells.push(`
+          <div class="min-h-[82px] sm:min-h-[100px] p-1 rounded-lg border ${isToday ? 'border-indigo-500 bg-indigo-50/30' : 'border-slate-200/70 bg-white'} flex flex-col gap-0.5 overflow-hidden">
+            <div class="text-[11px] font-bold ${isToday ? 'text-indigo-700' : 'text-slate-600'} px-0.5">${d}</div>
+            ${dayTasks.slice(0, 3).map(t => `
+              <button type="button" onclick="openTaskModal('${escapeHtml(t.id)}')" class="text-left px-1 py-0.5 rounded text-[10px] font-bold truncate ${t.category === '전도인실' ? 'bg-teal-100 text-teal-800' : 'bg-indigo-100 text-indigo-800'}">
+                ${escapeHtml(t.title)}
+              </button>
+            `).join('')}
+            ${dayEvents.slice(0, 3).map(ev => `
+              <div class="px-1 py-0.5 rounded text-[10px] font-semibold truncate ${ev.calendarType === 'sermon' ? 'bg-rose-100 text-rose-800' : 'bg-sky-100 text-sky-800'}" title="[${escapeHtml(ev.calendarLabel)}] ${escapeHtml(ev.title)}">
+                ${ev.time ? `<span class="opacity-70 mr-0.5">${ev.time}</span>` : ''}${escapeHtml(ev.title)}
+              </div>
+            `).join('')}
+          </div>
+        `);
+      }
+
+      document.getElementById('calendarGrid').innerHTML = cells.join('');
+    }
+
+    // --- 모달 열기/닫기 및 저장 ---
+    function openTaskModal(id = null) {
+      activeEditingTaskId = id;
+      editingSubtaskId = null;
+      expandedSubtaskIds = new Set();
+      newSubtaskAssignees = [];
+      document.getElementById('newSubtaskTitle').value = '';
+      document.getElementById('newSubtaskDueDate').value = '';
+      document.getElementById('newSubtaskStatus').value = '대기';
+      document.getElementById('logTextInput').value = '';
+
+      if (id) {
+        const t = tasks.find(x => x.id === id);
         if (!t) return;
+        document.getElementById('modalTitle').textContent = '업무 상세 / 수정';
         document.getElementById('editTaskId').value = t.id;
-        document.getElementById('modalTitle').textContent = '업무 상세 · 수정';
         document.getElementById('inputTitle').value = t.title || '';
-        if (reqSelect) reqSelect.value = t.requester || '';
         document.getElementById('inputStartDate').value = t.startDate || '';
         document.getElementById('inputEndDate').value = t.endDate || '';
+        document.getElementById('inputStatus').value = t.status || '대기';
+        document.getElementById('inputImportant').checked = Boolean(t.important);
+        document.getElementById('inputRequester').value = t.requester || '';
         document.getElementById('inputNotes').value = t.notes || '';
-        modalCategory = t.category || '봉사회장단';
-        modalStatus = t.status || '대기';
-        modalAssignees = [...(t.assignees || [])];
-        modalLogs = [...(t.logs || [])];
-        modalImportant = Boolean(t.important);
-        modalDriveLinks = [...(t.driveLinks || [])];
-        modalSubtasks = JSON.parse(JSON.stringify(t.subtasks || [])).map(normalizeSubtask);
-
-        document.getElementById('logSection').classList.remove('hidden');
+        setModalCategory(t.category || '봉사회장단');
+        modalAssignees = Array.isArray(t.assignees) ? [...t.assignees] : [];
+        modalSubtasks = JSON.parse(JSON.stringify(Array.isArray(t.subtasks) ? t.subtasks : []));
+        modalDriveLinks = JSON.parse(JSON.stringify(Array.isArray(t.driveLinks) ? t.driveLinks : []));
+        modalLogs = JSON.parse(JSON.stringify(Array.isArray(t.logs) ? t.logs : []));
         document.getElementById('deleteTaskBtn').classList.remove('hidden');
-        document.getElementById('cloneTaskBtn').classList.remove('hidden');
-        document.getElementById('reportTaskBtn').classList.remove('hidden');
-        document.getElementById('gcalAddBtn').classList.remove('hidden');
-        document.getElementById('icsAlarmBtn').classList.remove('hidden');
       } else {
-        const todayStr = new Date().toISOString().slice(0, 10);
-        document.getElementById('editTaskId').value = activeEditingTaskId;
         document.getElementById('modalTitle').textContent = '새 업무 등록';
+        document.getElementById('editTaskId').value = '';
         document.getElementById('inputTitle').value = '';
-        if (reqSelect) reqSelect.value = currentUserName && ALL_MEMBERS.includes(currentUserName) ? currentUserName : '';
-        document.getElementById('inputStartDate').value = todayStr;
-        document.getElementById('inputEndDate').value = todayStr;
+        document.getElementById('inputStartDate').value = getTodayStr();
+        document.getElementById('inputEndDate').value = getTodayStr();
+        document.getElementById('inputStatus').value = '대기';
+        document.getElementById('inputImportant').checked = false;
+        document.getElementById('inputRequester').value = currentUser || '';
         document.getElementById('inputNotes').value = '';
-        modalCategory = selectedCategory === '전도인실' ? '전도인실' : '봉사회장단';
-        modalStatus = '대기';
-        modalAssignees = currentUserName && ALL_MEMBERS.includes(currentUserName) ? [currentUserName] : [];
-        modalLogs = [];
-        modalImportant = false;
-        modalDriveLinks = [];
+        setModalCategory('봉사회장단');
+        modalAssignees = currentUser ? [currentUser] : [];
         modalSubtasks = [];
-
-        document.getElementById('logSection').classList.add('hidden');
+        modalDriveLinks = [];
+        modalLogs = [];
         document.getElementById('deleteTaskBtn').classList.add('hidden');
-        document.getElementById('cloneTaskBtn').classList.add('hidden');
-        document.getElementById('reportTaskBtn').classList.add('hidden');
-        document.getElementById('gcalAddBtn').classList.add('hidden');
-        document.getElementById('icsAlarmBtn').classList.add('hidden');
       }
 
-      subtaskDraftAssignees = [];
-      const subDueEl = document.getElementById('subtaskDueDateInput');
-      if (subDueEl) {
-        subDueEl.value = document.getElementById('inputEndDate')?.value || new Date().toISOString().slice(0, 10);
-      }
-      refreshModalControls();
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeTaskModal() {
-      const modal = document.getElementById('taskModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function selectModalCategory(cat) {
-      modalCategory = cat;
-      refreshModalControls();
-    }
-
-    function selectModalStatus(st) {
-      modalStatus = st;
-      refreshModalControls();
-    }
-
-    function toggleModalImportant() {
-      modalImportant = !modalImportant;
-      refreshModalControls();
-    }
-
-    function toggleModalAssignee(name) {
-      if (modalAssignees.includes(name)) {
-        modalAssignees = modalAssignees.filter(n => n !== name);
-      } else {
-        modalAssignees.push(name);
-      }
-      refreshModalControls();
-    }
-
-    function toggleSubtaskDraftAssignee(name) {
-      if (subtaskDraftAssignees.includes(name)) {
-        subtaskDraftAssignees = subtaskDraftAssignees.filter(n => n !== name);
-      } else {
-        subtaskDraftAssignees.push(name);
-      }
-      refreshModalControls();
-    }
-
-    function refreshModalControls() {
-      const catEv = document.getElementById('catOpt-전도인실');
-      const catBd = document.getElementById('catOpt-봉사회장단');
-      if (catEv) {
-        catEv.className = modalCategory === '전도인실'
-          ? 'py-2 px-3 rounded-lg border border-teal-600 bg-teal-600 text-white text-xs font-bold transition'
-          : 'py-2 px-3 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-bold transition';
-      }
-      if (catBd) {
-        catBd.className = modalCategory === '봉사회장단'
-          ? 'py-2 px-3 rounded-lg border border-indigo-600 bg-indigo-600 text-white text-xs font-bold transition'
-          : 'py-2 px-3 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-bold transition';
-      }
-
-      const impBtn = document.getElementById('modalImportantBtn');
-      if (impBtn) {
-        impBtn.innerHTML = modalImportant
-          ? '<i class="fa-solid fa-star text-amber-400 mr-1"></i>중요'
-          : '<i class="fa-regular fa-star mr-1"></i>중요';
-      }
-
-      ['대기', '시작', '준비', '완료'].forEach(st => {
-        const btn = document.getElementById(`statusOpt-${st}`);
-        if (!btn) return;
-        btn.className = modalStatus === st
-          ? `py-2 rounded-lg border text-xs font-bold transition ${getStatusBadgeClass(st)} ring-2 ring-offset-1 ring-indigo-500`
-          : 'py-2 rounded-lg border border-slate-200 bg-white text-slate-600 text-xs font-bold hover:bg-slate-50 transition';
-      });
-
-      const assGrid = document.getElementById('modalAssigneesGrid');
-      if (assGrid) {
-        assGrid.innerHTML = ASSIGNEE_POOL.map(m =>
-          `<button type="button" onclick="toggleModalAssignee('${m}')" class="px-2.5 py-1 rounded-lg text-xs border transition ${getMemberChipStyle(m, modalAssignees.includes(m))}">${m}</button>`
-        ).join('');
-      }
-
-      const subDraftGrid = document.getElementById('subtaskDraftAssigneesGrid');
-      if (subDraftGrid) {
-        subDraftGrid.innerHTML = ASSIGNEE_POOL.map(m =>
-          `<button type="button" onclick="toggleSubtaskDraftAssignee('${m}')" class="px-2 py-0.5 rounded text-[11px] border transition ${getMemberChipStyle(m, subtaskDraftAssignees.includes(m))}">${m}</button>`
-        ).join('');
-      }
-      const subCntBadge = document.getElementById('subtaskSelectedCountBadge');
-      if (subCntBadge) {
-        if (subtaskDraftAssignees.length > 0) {
-          subCntBadge.className = 'text-[10px] font-bold text-indigo-700';
-          subCntBadge.textContent = `${subtaskDraftAssignees.join(', ')} 선택됨`;
-        } else {
-          subCntBadge.className = 'text-[10px] font-bold text-rose-600';
-          subCntBadge.textContent = '담당자를 정해주세요';
-        }
-      }
-
+      renderModalAssignees();
+      renderNewSubtaskAssignees();
       renderModalSubtasks();
       renderModalDriveLinks();
       renderModalLogs();
+      document.getElementById('taskModal').classList.remove('hidden');
     }
 
-    function addSubtaskEntry() {
-      const titleInput = document.getElementById('subtaskTitleInput');
-      const dueDateInput = document.getElementById('subtaskDueDateInput');
-      const statusSel = document.getElementById('subtaskStatusSelect');
-      const wrap = document.getElementById('subtaskDraftAssigneesWrap');
-      const title = (titleInput?.value || '').trim();
-      if (subtaskDraftAssignees.length === 0) {
-        if (wrap) {
-          wrap.classList.add('ring-2', 'ring-rose-500', 'border-rose-400', 'bg-rose-50/40');
-          setTimeout(() => wrap.classList.remove('ring-2', 'ring-rose-500', 'border-rose-400', 'bg-rose-50/40'), 1800);
-        }
-        showToast('소업무 담당자를 먼저 정해주세요! (미정 선택 가능)');
-        return;
+    function closeTaskModal() {
+      document.getElementById('taskModal').classList.add('hidden');
+      activeEditingTaskId = null;
+    }
+
+    function setModalCategory(cat) {
+      modalCategory = cat;
+      const bBtn = document.getElementById('catSelect_봉사회장단');
+      const eBtn = document.getElementById('catSelect_전도인실');
+      if (cat === '봉사회장단') {
+        bBtn.className = 'py-1.5 rounded-lg text-xs font-bold border border-indigo-600 bg-indigo-600 text-white';
+        eBtn.className = 'py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-600';
+      } else {
+        eBtn.className = 'py-1.5 rounded-lg text-xs font-bold border border-teal-600 bg-teal-600 text-white';
+        bBtn.className = 'py-1.5 rounded-lg text-xs font-bold border border-slate-200 bg-white text-slate-600';
       }
+    }
+
+    function renderModalAssignees() {
+      const el = document.getElementById('modalAssigneesPool');
+      el.innerHTML = ALL_MEMBERS.map(m => {
+        const active = modalAssignees.includes(m);
+        return `<button type="button" onclick="toggleModalAssignee('${m}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">${m}</button>`;
+      }).join('');
+    }
+    function toggleModalAssignee(name) {
+      const idx = modalAssignees.indexOf(name);
+      if (idx >= 0) modalAssignees.splice(idx, 1);
+      else modalAssignees.push(name);
+      renderModalAssignees();
+    }
+
+    function renderNewSubtaskAssignees() {
+      const el = document.getElementById('newSubtaskAssigneesPool');
+      el.innerHTML = ALL_MEMBERS.map(m => {
+        const active = newSubtaskAssignees.includes(m);
+        return `<button type="button" onclick="toggleNewSubtaskAssignee('${m}')" class="px-2 py-0.5 rounded-md text-[10px] font-bold border transition ${active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">${m}</button>`;
+      }).join('');
+    }
+    function toggleNewSubtaskAssignee(name) {
+      const idx = newSubtaskAssignees.indexOf(name);
+      if (idx >= 0) newSubtaskAssignees.splice(idx, 1);
+      else newSubtaskAssignees.push(name);
+      renderNewSubtaskAssignees();
+    }
+
+    function promoteMainStatusIfNeeded(subStatus) {
+      const mainSel = document.getElementById('inputStatus');
+      if (!mainSel) return;
+      if (mainSel.value === '대기' && ['시작', '준비', '완료'].includes(subStatus)) {
+        mainSel.value = subStatus === '준비' ? '준비' : '시작';
+        showToast(`소업무 진행으로 메인 업무 상태가 '${mainSel.value}'(으)로 자동 전환되었습니다.`);
+      }
+    }
+
+    function addModalSubtask() {
+      const title = document.getElementById('newSubtaskTitle').value.trim();
+      const dueDate = document.getElementById('newSubtaskDueDate').value;
+      const status = document.getElementById('newSubtaskStatus').value;
       if (!title) {
-        titleInput?.focus();
-        showToast('소업무 내용을 입력해 주세요.');
+        showToast('소업무명을 입력해 주세요.');
         return;
       }
-      const subSt = statusSel?.value || '대기';
-      const dueDate = dueDateInput?.value || document.getElementById('inputEndDate')?.value || '';
+      if (!newSubtaskAssignees.length) {
+        const box = document.getElementById('newSubtaskAssigneeBox');
+        box.classList.add('ring-2', 'ring-rose-400', 'bg-rose-50/70', 'p-1.5');
+        setTimeout(() => box.classList.remove('ring-2', 'ring-rose-400', 'bg-rose-50/70', 'p-1.5'), 1800);
+        showToast('소업무 담당자를 먼저 선택해 주세요!');
+        return;
+      }
+
       modalSubtasks.push({
-        id: 'sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        id: 'sub_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
         title,
         dueDate,
-        status: subSt,
-        assignees: [...subtaskDraftAssignees],
-        logs: [],
-        driveLinks: []
+        status,
+        done: status === '완료',
+        assignees: [...newSubtaskAssignees],
+        driveLinks: [],
+        logs: []
       });
-      autoPromoteMainStatusFromSubtask(subSt);
-      titleInput.value = '';
-      subtaskDraftAssignees = [];
-      expandedSubtaskIdx = modalSubtasks.length - 1;
-      refreshModalControls();
+
+      promoteMainStatusIfNeeded(status);
+
+      document.getElementById('newSubtaskTitle').value = '';
+      document.getElementById('newSubtaskDueDate').value = '';
+      document.getElementById('newSubtaskStatus').value = '대기';
+      newSubtaskAssignees = [];
+      renderNewSubtaskAssignees();
+      renderModalSubtasks();
     }
 
-    function autoPromoteMainStatusFromSubtask(subStatus) {
-      if (modalStatus === '대기' && ['시작', '준비', '완료'].includes(subStatus)) {
-        modalStatus = subStatus === '준비' ? '준비' : '시작';
-        showToast(`소업무 진행에 따라 메인 업무 상태가 '${modalStatus}'(으)로 자동 전환되었습니다.`);
-      }
+    function toggleSubtaskExpand(subId) {
+      if (expandedSubtaskIds.has(subId)) expandedSubtaskIds.delete(subId);
+      else expandedSubtaskIds.add(subId);
+      renderModalSubtasks();
     }
 
     function changeSubtaskStatus(idx, newStatus) {
       const sub = modalSubtasks[idx];
       if (!sub) return;
       sub.status = newStatus;
-      autoPromoteMainStatusFromSubtask(newStatus);
-      refreshModalControls();
+      sub.done = newStatus === '완료';
+      promoteMainStatusIfNeeded(newStatus);
+      renderModalSubtasks();
     }
 
-    function startEditSubtask(idx) {
-      const sub = modalSubtasks[idx];
-      if (!sub) return;
-      editingSubtaskIdx = idx;
-      editingSubtaskAssignees = [...(sub.assignees || [])];
-      expandedSubtaskIdx = idx;
+    function startEditSubtask(subId) {
+      editingSubtaskId = subId;
       renderModalSubtasks();
     }
 
     function cancelEditSubtask() {
-      editingSubtaskIdx = -1;
-      editingSubtaskAssignees = [];
-      renderModalSubtasks();
-    }
-
-    function toggleEditingSubtaskAssignee(name) {
-      if (editingSubtaskAssignees.includes(name)) {
-        editingSubtaskAssignees = editingSubtaskAssignees.filter(n => n !== name);
-      } else {
-        editingSubtaskAssignees.push(name);
-      }
+      editingSubtaskId = null;
       renderModalSubtasks();
     }
 
     function saveEditSubtask(idx) {
       const sub = modalSubtasks[idx];
       if (!sub) return;
-      const newTitle = (document.getElementById(`editSubTitle_${idx}`)?.value || '').trim();
-      const newDue = document.getElementById(`editSubDue_${idx}`)?.value || '';
-      const newSt = document.getElementById(`editSubStatus_${idx}`)?.value || sub.status || '대기';
-      if (!newTitle) {
-        showToast('소업무 내용을 입력해 주세요.');
-        return;
-      }
+      const newTitle = (document.getElementById('editSubTitle_' + idx)?.value || '').trim();
+      if (!newTitle) { showToast('소업무명을 입력해 주세요.'); return; }
+      const newDue = document.getElementById('editSubDue_' + idx)?.value || '';
+      const newStatus = document.getElementById('editSubStatus_' + idx)?.value || '대기';
+      const checked = Array.from(document.querySelectorAll(`input[name="editSubAsg_${idx}"]:checked`)).map(el => el.value);
       sub.title = newTitle;
       sub.dueDate = newDue;
-      sub.status = newSt;
-      sub.assignees = editingSubtaskAssignees.length > 0 ? [...editingSubtaskAssignees] : ['미정'];
-      autoPromoteMainStatusFromSubtask(newSt);
-      editingSubtaskIdx = -1;
-      editingSubtaskAssignees = [];
-      refreshModalControls();
-      showToast('소업무 정보가 수정되었습니다.');
+      sub.status = newStatus;
+      sub.done = newStatus === '완료';
+      sub.assignees = checked.length ? checked : ['미정'];
+      promoteMainStatusIfNeeded(newStatus);
+      editingSubtaskId = null;
+      renderModalSubtasks();
     }
 
-    function toggleSubtaskDrawer(idx) {
-      expandedSubtaskIdx = expandedSubtaskIdx === idx ? -1 : idx;
+    function removeSubtask(idx) {
+      modalSubtasks.splice(idx, 1);
       renderModalSubtasks();
+      renderModalDriveLinks();
     }
 
     function addSubtaskLog(idx) {
       const sub = modalSubtasks[idx];
       if (!sub) return;
-      const author = document.getElementById(`subLogAuthor_${idx}`)?.value || currentUserName || '봉사회장단';
-      const input = document.getElementById(`subLogInput_${idx}`);
+      const author = document.getElementById('subLogAuthor_' + idx)?.value || currentUser || '미정';
+      const input = document.getElementById('subLogInput_' + idx);
       const text = (input?.value || '').trim();
       if (!text) return;
       sub.logs = Array.isArray(sub.logs) ? sub.logs : [];
-      const nowStr = new Date().toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-      sub.logs.unshift({ author, text, time: nowStr });
+      sub.logs.unshift({ author, text, time: nowTimeLabel() });
       input.value = '';
       renderModalSubtasks();
     }
@@ -1457,33 +1111,173 @@
       renderModalSubtasks();
     }
 
-    function handleSubtaskFileUpload(event, subIdx) {
-      const files = event.target.files;
-      if (files && files.length > 0) {
-        processSubtaskFilesUpload(Array.from(files), subIdx);
-      }
-      event.target.value = '';
-    }
-
-    function processSubtaskFilesUpload(fileList, subIdx) {
-      const sub = modalSubtasks[subIdx];
-      if (!sub) return;
-      const targetUrl = settings.gasUrl || DEFAULT_GAS_URL;
-      if (!targetUrl) {
-        showToast('먼저 톱니바퀴 설정에서 Apps Script URL을 확인해 주세요.');
+    function renderModalSubtasks() {
+      const listEl = document.getElementById('modalSubtasksList');
+      const sumEl = document.getElementById('modalSubtaskSummary');
+      const doneCnt = modalSubtasks.filter(s => s.status === '완료' || s.done).length;
+      if (sumEl) sumEl.textContent = `${doneCnt}/${modalSubtasks.length} 완료`;
+      if (!modalSubtasks.length) {
+        listEl.innerHTML = '<div class="text-center py-3 text-[11px] text-slate-400">등록된 세부 소업무가 없습니다.</div>';
         return;
       }
-      const targetTaskId = document.getElementById('editTaskId')?.value || activeEditingTaskId || ('task_' + Date.now());
+
+      const defaultAuthor = currentUser || ALL_MEMBERS[0];
+
+      listEl.innerHTML = modalSubtasks.map((sub, idx) => {
+        const st = sub.status || (sub.done ? '완료' : '대기');
+        const subFiles = Array.isArray(sub.driveLinks) ? sub.driveLinks : [];
+        const subLogs = Array.isArray(sub.logs) ? sub.logs : [];
+        const isExpanded = expandedSubtaskIds.has(sub.id);
+
+        if (editingSubtaskId === sub.id) {
+          return `
+            <div class="bg-white border-2 border-indigo-400 rounded-xl p-2.5 space-y-2">
+              <div class="grid grid-cols-1 sm:grid-cols-12 gap-1.5">
+                <input id="editSubTitle_${idx}" type="text" value="${escapeHtml(sub.title)}" class="sm:col-span-6 px-2 py-1 border border-slate-300 rounded text-xs font-semibold" />
+                <input id="editSubDue_${idx}" type="date" value="${escapeHtml(sub.dueDate || '')}" class="sm:col-span-3 px-2 py-1 border border-slate-300 rounded text-xs" />
+                <select id="editSubStatus_${idx}" class="sm:col-span-3 px-2 py-1 border border-slate-300 rounded text-xs font-bold bg-white">
+                  <option value="대기" ${st === '대기' ? 'selected' : ''}>대기</option>
+                  <option value="시작" ${st === '시작' ? 'selected' : ''}>시작</option>
+                  <option value="준비" ${st === '준비' ? 'selected' : ''}>준비</option>
+                  <option value="완료" ${st === '완료' ? 'selected' : ''}>완료</option>
+                </select>
+              </div>
+              <div class="flex flex-wrap gap-1.5">
+                ${ALL_MEMBERS.map(m => `
+                  <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-[10px] font-bold cursor-pointer">
+                    <input type="checkbox" name="editSubAsg_${idx}" value="${m}" ${(sub.assignees || []).includes(m) ? 'checked' : ''} class="accent-indigo-600" />${m}
+                  </label>
+                `).join('')}
+              </div>
+              <div class="flex justify-end gap-1.5">
+                <button type="button" onclick="cancelEditSubtask()" class="px-2.5 py-1 rounded bg-slate-100 text-slate-700 text-[11px] font-bold">취소</button>
+                <button type="button" onclick="saveEditSubtask(${idx})" class="px-2.5 py-1 rounded bg-indigo-600 text-white text-[11px] font-bold">수정 완료</button>
+              </div>
+            </div>
+          `;
+        }
+
+        const drawerHtml = isExpanded ? `
+          <div class="px-2.5 py-2 bg-slate-50/90 border-t border-indigo-100 space-y-2 text-xs">
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-2">
+                <div class="flex items-center gap-1.5 min-w-0 flex-1">
+                  <span class="text-[11px] font-bold text-sky-900 shrink-0"><i class="fa-solid fa-paperclip mr-1 text-sky-600"></i>소업무 첨부파일</span>
+                  ${!subFiles.length ? '<span class="text-[10px] text-slate-400 truncate">첨부된 소업무 파일이 없습니다.</span>' : ''}
+                </div>
+                <label class="px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold cursor-pointer transition shrink-0">
+                  <i class="fa-solid fa-upload mr-1"></i>파일 올리기
+                  <input type="file" multiple accept="image/*,.pdf,.hwp,.hwpx,.xlsx,.xls,.csv,.doc,.docx,.txt,.zip" onchange="handleSubtaskFileUpload(event, ${idx})" class="hidden" />
+                </label>
+              </div>
+              ${subFiles.length ? `<div class="space-y-1">${subFiles.map((f, fIdx) => f.uploading ? `
+                <div class="text-[11px] text-amber-800 bg-amber-50 px-2 py-1 rounded border border-amber-200"><i class="fa-solid fa-spinner fa-spin mr-1"></i>${escapeHtml(f.label)}</div>
+              ` : `
+                <div class="flex items-center justify-between bg-white px-2 py-1 rounded border border-sky-100 text-[11px]">
+                  <a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" class="text-sky-700 hover:underline font-medium truncate"><i class="fa-brands fa-google-drive mr-1"></i>${escapeHtml(f.label || f.fileName || '첨부파일')}</a>
+                  <button type="button" onclick="removeSubtaskDriveLink(${idx}, ${fIdx})" class="text-slate-400 hover:text-rose-600 px-1"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+              `).join('')}</div>` : ''}
+            </div>
+
+            <div class="pt-1.5 border-t border-slate-200/80 space-y-1.5">
+              <div class="text-[11px] font-bold text-slate-700"><i class="fa-regular fa-comment-dots mr-1 text-indigo-600"></i>소업무 진행상황 기록 (중간보고 · 여러 줄 입력 가능)</div>
+              <div class="flex flex-col sm:flex-row sm:items-start gap-1">
+                <select id="subLogAuthor_${idx}" class="px-2 py-1.5 bg-white border border-slate-300 rounded text-[11px] shrink-0">
+                  ${ALL_MEMBERS.map(m => `<option value="${m}" ${m === defaultAuthor ? 'selected' : ''}>${m}</option>`).join('')}
+                </select>
+                <textarea id="subLogInput_${idx}" rows="2" placeholder="중간보고 및 진행 경과를 여러 줄로 자유롭게 기록하세요... (Shift+Enter: 줄바꿈 / 버튼 클릭: 기록)" class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded text-[11px] leading-relaxed focus:outline-none focus:border-indigo-500 resize-y"></textarea>
+                <button type="button" onclick="addSubtaskLog(${idx})" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded text-[11px] font-semibold shrink-0">기록</button>
+              </div>
+              ${subLogs.length ? `<div class="space-y-1 max-h-40 overflow-y-auto">${subLogs.map((l, lIdx) => `
+                <div class="flex items-start justify-between gap-2 bg-white px-2.5 py-1.5 rounded border border-slate-200/70 text-[11px]">
+                  <div class="min-w-0 flex-1">
+                    <span class="font-bold text-indigo-800">${escapeHtml(l.author)}</span>
+                    <span class="text-slate-400 text-[10px] ml-1">${escapeHtml(l.time || '')}</span>
+                    <div class="text-slate-800 break-words whitespace-pre-wrap mt-0.5 leading-relaxed">${escapeHtml(l.text)}</div>
+                  </div>
+                  <button type="button" onclick="removeSubtaskLog(${idx}, ${lIdx})" class="text-slate-300 hover:text-rose-500 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+              `).join('')}</div>` : '<div class="text-[10px] text-slate-400">아직 기록된 소업무 진행상황이 없습니다.</div>'}
+            </div>
+          </div>
+        ` : '';
+
+        return `
+          <div class="bg-white border border-indigo-100 rounded-xl overflow-hidden">
+            <div class="px-2.5 py-2 flex items-center justify-between gap-2">
+              <div onclick="toggleSubtaskExpand('${escapeHtml(sub.id)}')" class="flex-1 min-w-0 cursor-pointer space-y-0.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="text-xs font-bold ${st === '완료' ? 'line-through text-slate-400' : 'text-slate-800'}">${escapeHtml(sub.title)}</span>
+                  ${sub.dueDate ? `<span class="text-[10px] text-slate-500 font-semibold"><i class="fa-regular fa-calendar mr-0.5"></i>${escapeHtml(sub.dueDate)}</span>` : ''}
+                  ${subFiles.length ? `<span class="text-[10px] text-sky-600 font-bold"><i class="fa-solid fa-paperclip mr-0.5"></i>${subFiles.length}</span>` : ''}
+                  ${subLogs.length ? `<span class="text-[10px] text-indigo-600 font-bold"><i class="fa-regular fa-comment-dots mr-0.5"></i>${subLogs.length}</span>` : ''}
+                </div>
+                <div class="flex items-center gap-1 flex-wrap">
+                  ${(sub.assignees || []).map(a => `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-indigo-50 text-indigo-700">${escapeHtml(a)}</span>`).join('')}
+                </div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <select onchange="changeSubtaskStatus(${idx}, this.value)" class="px-1.5 py-1 rounded-lg border text-[10px] font-bold cursor-pointer ${getStatusClass(st)}">
+                  <option value="대기" ${st === '대기' ? 'selected' : ''}>대기</option>
+                  <option value="시작" ${st === '시작' ? 'selected' : ''}>시작</option>
+                  <option value="준비" ${st === '준비' ? 'selected' : ''}>준비</option>
+                  <option value="완료" ${st === '완료' ? 'selected' : ''}>완료</option>
+                </select>
+                <button type="button" onclick="startEditSubtask('${escapeHtml(sub.id)}')" class="p-1 text-slate-400 hover:text-indigo-600" title="소업무 수정"><i class="fa-solid fa-pen text-[11px]"></i></button>
+                <button type="button" onclick="toggleSubtaskExpand('${escapeHtml(sub.id)}')" class="p-1 text-slate-400 hover:text-slate-700" title="기록/파일 열기"><i class="fa-solid fa-chevron-${isExpanded ? 'up' : 'down'} text-[11px]"></i></button>
+                <button type="button" onclick="removeSubtask(${idx})" class="p-1 text-slate-300 hover:text-rose-500" title="삭제"><i class="fa-solid fa-xmark text-xs"></i></button>
+              </div>
+            </div>
+            ${drawerHtml}
+          </div>
+        `;
+      }).join('');
+    }
+
+    // --- 파일 업로드 (드래그 앤 드롭 + 다중 선택 + 백그라운드) ---
+    function handleDragOver(e) {
+      e.preventDefault();
+      e.currentTarget.classList.add('drag-over');
+    }
+    function handleDragLeave(e) {
+      e.currentTarget.classList.remove('drag-over');
+    }
+    function handleMainDrop(e) {
+      e.preventDefault();
+      e.currentTarget.classList.remove('drag-over');
+      const files = Array.from(e.dataTransfer?.files || []);
+      if (files.length) processMainFilesUpload(files);
+    }
+    function handleMainFileUpload(e) {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (files.length) processMainFilesUpload(files);
+    }
+
+    function updateUploadStatusBanner() {
+      const banner = document.getElementById('uploadStatusBanner');
+      const text = document.getElementById('uploadStatusText');
+      if (!banner) return;
+      if (pendingUploadCount > 0) {
+        banner.classList.remove('hidden');
+        text.textContent = `파일 ${pendingUploadCount}개를 구글 드라이브에 백그라운드 업로드 중입니다...`;
+      } else {
+        banner.classList.add('hidden');
+      }
+    }
+
+    function processMainFilesUpload(fileList) {
+      const targetUrl = settings.gasUrl || DEFAULT_GAS_URL;
+      const targetTaskId = document.getElementById('editTaskId').value || activeEditingTaskId || ('task_' + Date.now());
       const targetCategory = modalCategory;
-      const mainTitle = (document.getElementById('inputTitle')?.value || '').trim() || '기타업무';
-      const folderTaskTitle = `${mainTitle} - ${sub.title}`;
-      sub.driveLinks = Array.isArray(sub.driveLinks) ? sub.driveLinks : [];
+      const folderTaskTitle = (document.getElementById('inputTitle').value || '').trim() || '기타업무';
 
       fileList.forEach(file => {
-        const tempId = 'sub_up_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const tempId = 'up_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         pendingUploadCount++;
-        sub.driveLinks.push({ tempId, label: `${file.name} (업로드 중...)`, url: '#', uploading: true });
-        renderModalSubtasks();
+        modalDriveLinks.push({ tempId, label: `${file.name} (업로드 중...)`, url: '#', uploading: true });
+        renderModalDriveLinks();
         updateUploadStatusBanner();
 
         (async () => {
@@ -1509,35 +1303,25 @@
             const data = await res.json();
             if (!data || !data.ok) throw new Error((data && data.error) || '업로드 실패');
 
-            const mSub = modalSubtasks.find(s => s.id === sub.id);
-            if (mSub && Array.isArray(mSub.driveLinks)) {
-              const idx = mSub.driveLinks.findIndex(d => d.tempId === tempId);
-              if (idx >= 0) mSub.driveLinks[idx] = data.file;
-              renderModalSubtasks();
-            }
+            const idx = modalDriveLinks.findIndex(d => d.tempId === tempId);
+            if (idx >= 0) modalDriveLinks[idx] = data.file;
+            renderModalDriveLinks();
 
             const savedTask = tasks.find(t => t.id === targetTaskId);
-            if (savedTask && Array.isArray(savedTask.subtasks)) {
-              const sSub = savedTask.subtasks.find(s => s.id === sub.id);
-              if (sSub) {
-                sSub.driveLinks = Array.isArray(sSub.driveLinks) ? sSub.driveLinks : [];
-                const tIdx = sSub.driveLinks.findIndex(d => d.tempId === tempId);
-                if (tIdx >= 0) sSub.driveLinks[tIdx] = data.file;
-                else sSub.driveLinks.push(data.file);
-                saveTasksToLocal();
-                renderAll();
-                await postToSheet({ action: 'upsert', task: savedTask });
-              }
+            if (savedTask) {
+              savedTask.driveLinks = Array.isArray(savedTask.driveLinks) ? savedTask.driveLinks : [];
+              const sIdx = savedTask.driveLinks.findIndex(d => d.tempId === tempId);
+              if (sIdx >= 0) savedTask.driveLinks[sIdx] = data.file;
+              else savedTask.driveLinks.push(data.file);
+              await syncTaskToSheets('upsert', { task: savedTask });
+              renderAll();
             }
-            showToast(`소업무 '${sub.title}'에 '${file.name}' 첨부 완료!`);
+            showToast(`'${file.name}' 업로드 완료!`);
           } catch (err) {
-            console.error(err);
-            const mSub = modalSubtasks.find(s => s.id === sub.id);
-            if (mSub && Array.isArray(mSub.driveLinks)) {
-              mSub.driveLinks = mSub.driveLinks.filter(d => d.tempId !== tempId);
-              renderModalSubtasks();
-            }
-            showToast(`'${file.name}' 업로드 실패: ` + err.message);
+            const idx = modalDriveLinks.findIndex(d => d.tempId === tempId);
+            if (idx >= 0) modalDriveLinks.splice(idx, 1);
+            renderModalDriveLinks();
+            showToast(`업로드 실패: ${err.message}`);
           } finally {
             pendingUploadCount = Math.max(0, pendingUploadCount - 1);
             updateUploadStatusBanner();
@@ -1546,210 +1330,26 @@
       });
     }
 
-    function removeSubtaskDriveLink(subIdx, fileIdx) {
+    function handleSubtaskFileUpload(e, subIdx) {
+      const files = Array.from(e.target.files || []);
+      e.target.value = '';
+      if (files.length) processSubtaskFilesUpload(files, subIdx);
+    }
+
+    function processSubtaskFilesUpload(fileList, subIdx) {
       const sub = modalSubtasks[subIdx];
-      if (!sub || !Array.isArray(sub.driveLinks)) return;
-      sub.driveLinks.splice(fileIdx, 1);
-      renderModalSubtasks();
-    }
-
-    function removeSubtaskEntry(idx) {
-      modalSubtasks.splice(idx, 1);
-      if (editingSubtaskIdx === idx) editingSubtaskIdx = -1;
-      if (expandedSubtaskIdx === idx) expandedSubtaskIdx = -1;
-      renderModalSubtasks();
-    }
-
-    function renderModalSubtasks() {
-      const listEl = document.getElementById('modalSubtasksList');
-      const lbl = document.getElementById('subtaskProgressLabel');
-      const doneCnt = modalSubtasks.filter(s => (s.status || (s.done ? '완료' : '대기')) === '완료').length;
-      if (lbl) lbl.textContent = `${doneCnt}/${modalSubtasks.length}건 완료`;
-      if (!listEl) return;
-
-      if (!modalSubtasks.length) {
-        listEl.innerHTML = '<div class="text-[11px] text-slate-400 text-center py-2">등록된 세부 소업무가 없습니다.</div>';
-        return;
-      }
-
-      const defaultAuthor = currentUserName && ALL_MEMBERS.includes(currentUserName) ? currentUserName : ALL_MEMBERS[0];
-
-      listEl.innerHTML = modalSubtasks.map((s, idx) => {
-        const st = s.status || (s.done ? '완료' : '대기');
-        const names = Array.isArray(s.assignees) ? s.assignees.join(', ') : (s.assignee || '');
-        const subLogs = Array.isArray(s.logs) ? s.logs : [];
-        const subFiles = Array.isArray(s.driveLinks) ? s.driveLinks : [];
-        const isEditing = editingSubtaskIdx === idx;
-        const isExpanded = expandedSubtaskIdx === idx || isEditing;
-
-        const dueBadge = s.dueDate ? `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 text-[10px] font-semibold shrink-0"><i class="fa-regular fa-calendar mr-0.5"></i>${escapeHtml(s.dueDate)}</span>` : '';
-        const logCountBadge = subLogs.length ? `<span class="px-1.5 py-0.5 rounded bg-amber-50 text-amber-800 border border-amber-200 text-[10px] font-semibold shrink-0"><i class="fa-regular fa-comment-dots mr-0.5"></i>${subLogs.length}</span>` : '';
-        const fileCountBadge = subFiles.length ? `<span class="px-1.5 py-0.5 rounded bg-sky-50 text-sky-700 border border-sky-200 text-[10px] font-semibold shrink-0"><i class="fa-solid fa-paperclip mr-0.5"></i>${subFiles.length}</span>` : '';
-
-        const editFormHtml = isEditing ? `
-          <div class="p-2.5 bg-indigo-50/70 border-t border-indigo-100 space-y-2">
-            <div class="text-[11px] font-bold text-indigo-900">소업무 내용 · 마감일 · 담당자 수정</div>
-            <div class="flex flex-col sm:flex-row gap-1.5">
-              <input type="text" id="editSubTitle_${idx}" value="${escapeHtml(s.title)}" class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-indigo-500" />
-              <input type="date" id="editSubDue_${idx}" value="${escapeHtml(s.dueDate || '')}" class="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-700" />
-              <select id="editSubStatus_${idx}" class="px-2 py-1.5 bg-white border border-slate-300 rounded-lg text-xs text-slate-700">
-                ${['대기', '시작', '준비', '완료'].map(opt => `<option value="${opt}" ${st === opt ? 'selected' : ''}>${opt}</option>`).join('')}
-              </select>
-            </div>
-            <div class="flex flex-wrap gap-1 bg-white p-2 rounded-lg border border-indigo-100">
-              ${ASSIGNEE_POOL.map(m => `<button type="button" onclick="toggleEditingSubtaskAssignee('${m}')" class="px-2 py-0.5 rounded text-[11px] border transition ${getMemberChipStyle(m, editingSubtaskAssignees.includes(m))}">${m}</button>`).join('')}
-            </div>
-            <div class="flex justify-end gap-1.5">
-              <button type="button" onclick="cancelEditSubtask()" class="px-2.5 py-1 rounded-md text-[11px] font-semibold text-slate-600 bg-white border border-slate-200 hover:bg-slate-100">취소</button>
-              <button type="button" onclick="saveEditSubtask(${idx})" class="px-3 py-1 rounded-md text-[11px] font-bold text-white bg-indigo-600 hover:bg-indigo-700">수정 완료</button>
-            </div>
-          </div>
-        ` : '';
-
-        const drawerHtml = isExpanded ? `
-          <div class="px-2.5 py-2 bg-slate-50/90 border-t border-indigo-100 space-y-2 text-xs">
-            <!-- 소업무 파일 첨부 -->
-            <div class="space-y-1.5">
-              <div class="flex items-center justify-between">
-                <span class="text-[11px] font-bold text-sky-900"><i class="fa-solid fa-paperclip mr-1 text-sky-600"></i>소업무 첨부파일</span>
-                <label class="px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold cursor-pointer transition">
-                  <i class="fa-solid fa-upload mr-1"></i>파일 올리기
-                  <input type="file" multiple accept="image/*,.pdf,.hwp,.hwpx,.xlsx,.xls,.csv,.doc,.docx,.txt,.zip" onchange="handleSubtaskFileUpload(event, ${idx})" class="hidden" />
-                </label>
-              </div>
-              ${subFiles.length ? `<div class="space-y-1">${subFiles.map((f, fIdx) => f.uploading ? `
-                <div class="text-[11px] text-amber-800 bg-amber-50 px-2 py-1 rounded border border-amber-200"><i class="fa-solid fa-spinner fa-spin mr-1"></i>${escapeHtml(f.label)}</div>
-              ` : `
-                <div class="flex items-center justify-between bg-white px-2 py-1 rounded border border-sky-100 text-[11px]">
-                  <a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" class="text-sky-700 hover:underline font-medium truncate"><i class="fa-brands fa-google-drive mr-1"></i>${escapeHtml(f.label || f.fileName || '첨부파일')}</a>
-                  <button type="button" onclick="removeSubtaskDriveLink(${idx}, ${fIdx})" class="text-slate-400 hover:text-rose-600 px-1"><i class="fa-solid fa-xmark"></i></button>
-                </div>
-              `).join('')}</div>` : '<div class="text-[10px] text-slate-400">첨부된 소업무 파일이 없습니다.</div>'}
-            </div>
-
-            <!-- 소업무 진행상황 기록 -->
-            <div class="pt-1.5 border-t border-slate-200/80 space-y-1.5">
-              <div class="text-[11px] font-bold text-slate-700"><i class="fa-regular fa-comment-dots mr-1 text-indigo-600"></i>소업무 진행상황 기록</div>
-              <div class="flex flex-col sm:flex-row gap-1">
-                <select id="subLogAuthor_${idx}" class="px-2 py-1 bg-white border border-slate-300 rounded text-[11px]">
-                  ${ALL_MEMBERS.map(m => `<option value="${m}" ${m === defaultAuthor ? 'selected' : ''}>${m}</option>`).join('')}
-                </select>
-                <input type="text" id="subLogInput_${idx}" placeholder="이 소업무의 진행 경과를 기록하세요..." class="flex-1 px-2.5 py-1 bg-white border border-slate-300 rounded text-[11px] focus:outline-none focus:border-indigo-500" onkeydown="if(event.key==='Enter'){event.preventDefault();addSubtaskLog(${idx});}" />
-                <button type="button" onclick="addSubtaskLog(${idx})" class="px-2.5 py-1 bg-slate-800 hover:bg-slate-700 text-white rounded text-[11px] font-semibold shrink-0">기록</button>
-              </div>
-              ${subLogs.length ? `<div class="space-y-1 max-h-28 overflow-y-auto">${subLogs.map((l, lIdx) => `
-                <div class="flex items-start justify-between gap-2 bg-white px-2 py-1 rounded border border-slate-200/70 text-[11px]">
-                  <div class="min-w-0 flex-1">
-                    <span class="font-bold text-indigo-800">${escapeHtml(l.author)}</span>
-                    <span class="text-slate-400 text-[10px] ml-1">${escapeHtml(l.time || '')}</span>
-                    <div class="text-slate-800 break-words">${escapeHtml(l.text)}</div>
-                  </div>
-                  <button type="button" onclick="removeSubtaskLog(${idx}, ${lIdx})" class="text-slate-300 hover:text-rose-500 shrink-0"><i class="fa-solid fa-xmark"></i></button>
-                </div>
-              `).join('')}</div>` : '<div class="text-[10px] text-slate-400">아직 기록된 소업무 진행상황이 없습니다.</div>'}
-            </div>
-          </div>
-        ` : '';
-
-        return `
-          <div class="bg-white rounded-lg border border-indigo-200/90 overflow-hidden shadow-2xs">
-            <div class="flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs">
-              <div onclick="toggleSubtaskDrawer(${idx})" class="flex items-center gap-1.5 min-w-0 flex-1 cursor-pointer">
-                <select onclick="event.stopPropagation()" onchange="changeSubtaskStatus(${idx}, this.value)" aria-label="소업무 상태 변경" class="px-2 py-0.5 rounded-full text-[10px] font-bold border shrink-0 cursor-pointer focus:outline-none ${getStatusBadgeClass(st)}">
-                  ${['대기', '시작', '준비', '완료'].map(opt => `<option value="${opt}" class="bg-white text-slate-800 font-semibold" ${st === opt ? 'selected' : ''}>${opt}</option>`).join('')}
-                </select>
-                <span class="font-semibold text-slate-800 truncate ${st === '완료' ? 'line-through text-slate-400' : ''}">${escapeHtml(s.title)}</span>
-                ${dueBadge}
-                ${names ? `<span class="text-[11px] text-indigo-700 font-semibold shrink-0">(${escapeHtml(names)})</span>` : ''}
-                ${logCountBadge}
-                ${fileCountBadge}
-              </div>
-              <div class="flex items-center gap-0.5 shrink-0">
-                <button type="button" onclick="toggleSubtaskDrawer(${idx})" title="진행상황·파일 열기/닫기" class="px-1.5 py-1 rounded text-[11px] text-slate-500 hover:bg-slate-100">
-                  <i class="fa-solid ${isExpanded ? 'fa-chevron-up' : 'fa-chevron-down'}"></i>
-                </button>
-                <button type="button" onclick="startEditSubtask(${idx})" title="소업무 수정" class="px-1.5 py-1 rounded text-[11px] text-indigo-600 hover:bg-indigo-50">
-                  <i class="fa-solid fa-pen"></i>
-                </button>
-                <button type="button" onclick="removeSubtaskEntry(${idx})" title="소업무 삭제" class="px-1.5 py-1 rounded text-[11px] text-slate-400 hover:text-rose-600">
-                  <i class="fa-solid fa-xmark"></i>
-                </button>
-              </div>
-            </div>
-            ${editFormHtml}
-            ${drawerHtml}
-          </div>
-        `;
-      }).join('');
-    }
-
-    function addDriveLinkEntry() {
-      const labelEl = document.getElementById('driveLabelInput');
-      const urlEl = document.getElementById('driveUrlInput');
-      const url = (urlEl?.value || '').trim();
-      if (!url) {
-        showToast('구글 드라이브 URL을 입력해 주세요.');
-        return;
-      }
-      const label = (labelEl?.value || '').trim() || '드라이브 자료';
-      modalDriveLinks.push({ label, url });
-      labelEl.value = '';
-      urlEl.value = '';
-      renderModalDriveLinks();
-    }
-
-    function removeDriveLinkEntry(idx) {
-      modalDriveLinks.splice(idx, 1);
-      renderModalDriveLinks();
-    }
-
-    function handleDriveDragOver(event) {
-      event.preventDefault();
-      event.stopPropagation();
-      const zone = document.getElementById('driveDropZone');
-      if (zone) zone.classList.add('border-sky-500', 'bg-sky-100/80');
-    }
-
-    function handleDriveDragLeave(event) {
-      event.preventDefault();
-      event.stopPropagation();
-      const zone = document.getElementById('driveDropZone');
-      if (zone) zone.classList.remove('border-sky-500', 'bg-sky-100/80');
-    }
-
-    function handleDriveDrop(event) {
-      event.preventDefault();
-      event.stopPropagation();
-      const zone = document.getElementById('driveDropZone');
-      if (zone) zone.classList.remove('border-sky-500', 'bg-sky-100/80');
-      const files = event.dataTransfer?.files;
-      if (files && files.length > 0) {
-        processFilesBackgroundUpload(Array.from(files));
-      }
-    }
-
-    function handleOfficialFileUpload(event) {
-      const files = event.target.files;
-      if (files && files.length > 0) {
-        processFilesBackgroundUpload(Array.from(files));
-      }
-      event.target.value = '';
-    }
-
-    function processFilesBackgroundUpload(fileList) {
+      if (!sub) return;
       const targetUrl = settings.gasUrl || DEFAULT_GAS_URL;
-      if (!targetUrl) {
-        showToast('먼저 톱니바퀴 설정에서 Apps Script URL을 확인해 주세요.');
-        return;
-      }
       const targetTaskId = document.getElementById('editTaskId')?.value || activeEditingTaskId || ('task_' + Date.now());
       const targetCategory = modalCategory;
-      const targetTitle = (document.getElementById('inputTitle')?.value || '').trim() || '기타업무';
+      const mainTitle = (document.getElementById('inputTitle')?.value || '').trim() || '기타업무';
+      sub.driveLinks = Array.isArray(sub.driveLinks) ? sub.driveLinks : [];
 
       fileList.forEach(file => {
-        const tempId = 'uploading_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+        const tempId = 'sub_up_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
         pendingUploadCount++;
-        modalDriveLinks.push({ tempId, label: `${file.name} (업로드 중...)`, url: '#', uploading: true });
+        sub.driveLinks.push({ tempId, label: `${file.name} (업로드 중...)`, url: '#', uploading: true });
+        renderModalSubtasks();
         renderModalDriveLinks();
         updateUploadStatusBanner();
 
@@ -1767,7 +1367,7 @@
               body: JSON.stringify({
                 action: 'uploadFile',
                 category: targetCategory,
-                taskTitle: targetTitle,
+                taskTitle: mainTitle,
                 fileName: file.name,
                 mimeType: file.type,
                 base64Data
@@ -1776,34 +1376,35 @@
             const data = await res.json();
             if (!data || !data.ok) throw new Error((data && data.error) || '업로드 실패');
 
-            const modalIdx = modalDriveLinks.findIndex(d => d.tempId === tempId);
-            if (modalIdx >= 0) {
-              modalDriveLinks[modalIdx] = data.file;
+            const mSub = modalSubtasks.find(s => s.id === sub.id);
+            if (mSub && Array.isArray(mSub.driveLinks)) {
+              const idx = mSub.driveLinks.findIndex(d => d.tempId === tempId);
+              if (idx >= 0) mSub.driveLinks[idx] = data.file;
+              renderModalSubtasks();
               renderModalDriveLinks();
             }
 
             const savedTask = tasks.find(t => t.id === targetTaskId);
             if (savedTask) {
-              savedTask.driveLinks = Array.isArray(savedTask.driveLinks) ? savedTask.driveLinks : [];
-              const tIdx = savedTask.driveLinks.findIndex(d => d.tempId === tempId);
-              if (tIdx >= 0) savedTask.driveLinks[tIdx] = data.file;
-              else savedTask.driveLinks.push(data.file);
-              saveTasksToLocal();
-              renderAll();
-              await postToSheet({ action: 'upsert', task: savedTask });
+              const sSub = (savedTask.subtasks || []).find(s => s.id === sub.id);
+              if (sSub) {
+                sSub.driveLinks = Array.isArray(sSub.driveLinks) ? sSub.driveLinks : [];
+                const sIdx = sSub.driveLinks.findIndex(d => d.tempId === tempId);
+                if (sIdx >= 0) sSub.driveLinks[sIdx] = data.file;
+                else sSub.driveLinks.push(data.file);
+                await syncTaskToSheets('upsert', { task: savedTask });
+                renderAll();
+              }
             }
-            showToast(`'${file.name}' 구글 드라이브 첨부 완료!`);
+            showToast(`소업무 파일 '${file.name}' 업로드 완료!`);
           } catch (err) {
-            console.error(err);
-            modalDriveLinks = modalDriveLinks.filter(d => d.tempId !== tempId);
-            renderModalDriveLinks();
-            const savedTask = tasks.find(t => t.id === targetTaskId);
-            if (savedTask && Array.isArray(savedTask.driveLinks)) {
-              savedTask.driveLinks = savedTask.driveLinks.filter(d => d.tempId !== tempId);
-              saveTasksToLocal();
-              renderAll();
+            if (sub.driveLinks) {
+              const idx = sub.driveLinks.findIndex(d => d.tempId === tempId);
+              if (idx >= 0) sub.driveLinks.splice(idx, 1);
             }
-            showToast(`'${file.name}' 업로드 실패: ` + err.message);
+            renderModalSubtasks();
+            renderModalDriveLinks();
+            showToast(`업로드 실패: ${err.message}`);
           } finally {
             pendingUploadCount = Math.max(0, pendingUploadCount - 1);
             updateUploadStatusBanner();
@@ -1812,23 +1413,35 @@
       });
     }
 
-    function updateUploadStatusBanner() {
-      const prog = document.getElementById('uploadProgressText');
-      if (!prog) return;
-      if (pendingUploadCount > 0) {
-        prog.textContent = `파일 ${pendingUploadCount}개 백그라운드 업로드 중... 지금 바로 [저장하기] 누르셔도 됩니다!`;
-      } else {
-        prog.textContent = '모든 파일이 구글 드라이브에 안전하게 저장되었습니다.';
-      }
+    function removeDriveLinkEntry(idx) {
+      modalDriveLinks.splice(idx, 1);
+      renderModalDriveLinks();
     }
 
-    function extractDriveFileId(url) {
-      if (!url) return null;
-      const m1 = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
-      if (m1) return m1[1];
-      const m2 = url.match(/[?&]id=([a-zA-Z0-9_-]+)/);
-      if (m2) return m2[1];
-      return null;
+    function removeSubtaskDriveLink(subIdx, fileIdx) {
+      const sub = modalSubtasks[subIdx];
+      if (!sub || !Array.isArray(sub.driveLinks)) return;
+      sub.driveLinks.splice(fileIdx, 1);
+      renderModalSubtasks();
+      renderModalDriveLinks();
+    }
+
+    function openCurrentTaskDriveFolder() {
+      const allFiles = [
+        ...(modalDriveLinks || []),
+        ...(modalSubtasks || []).flatMap(s => Array.isArray(s.driveLinks) ? s.driveLinks : [])
+      ];
+      const withFolder = allFiles.find(f => !f.uploading && f.folderUrl);
+      if (withFolder && withFolder.folderUrl) {
+        window.open(withFolder.folderUrl, '_blank', 'noopener');
+        return;
+      }
+      if (settings.sharedDriveUrl) {
+        showToast('아직 이 업무에 업로드된 파일이 없어 개별 폴더가 생성되지 않았습니다. 공용 드라이브를 열어드립니다.');
+        window.open(settings.sharedDriveUrl, '_blank', 'noopener');
+        return;
+      }
+      showToast('아직 업로드된 파일이 없어 생성된 업무 폴더가 없습니다. 파일을 1개 이상 올리면 폴더가 자동 생성됩니다!');
     }
 
     function renderModalDriveLinks() {
@@ -1837,30 +1450,44 @@
       const prevGrid = document.getElementById('modalImagePreviewGrid');
       if (!listEl) return;
 
-      if (!modalDriveLinks.length) {
+      const mainItems = (modalDriveLinks || []).map((d, idx) => ({ ...d, _source: 'MAIN', _mainIdx: idx }));
+      const subItems = [];
+      (modalSubtasks || []).forEach((s, sIdx) => {
+        (s.driveLinks || []).forEach((d, fIdx) => {
+          subItems.push({ ...d, _source: 'SUB', _subTitle: s.title, _subIdx: sIdx, _fileIdx: fIdx });
+        });
+      });
+      const combined = [...mainItems, ...subItems];
+
+      if (!combined.length) {
         listEl.innerHTML = '';
         if (prevBox) prevBox.classList.add('hidden');
         return;
       }
 
-      listEl.innerHTML = modalDriveLinks.map((d, idx) => d.uploading ? `
+      listEl.innerHTML = combined.map(d => d.uploading ? `
         <div class="flex items-center justify-between gap-2 bg-amber-50 px-2.5 py-1.5 rounded-lg border border-amber-200 text-xs">
           <span class="text-amber-800 font-medium truncate flex items-center gap-1.5">
             <i class="fa-solid fa-spinner fa-spin shrink-0"></i>
+            ${d._source === 'SUB' ? `<span class="px-1.5 py-0.5 rounded bg-indigo-100 text-indigo-800 text-[10px] font-bold shrink-0">소업무: ${escapeHtml(d._subTitle)}</span>` : ''}
             <span>${escapeHtml(d.label || '업로드 중...')}</span>
           </span>
         </div>
       ` : `
         <div class="flex items-center justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-sky-100 text-xs">
-          <a href="${escapeHtml(d.url)}" target="_blank" rel="noopener" class="text-sky-700 hover:underline font-medium truncate flex items-center gap-1.5">
+          <a href="${escapeHtml(d.url)}" target="_blank" rel="noopener" class="text-sky-700 hover:underline font-medium truncate flex items-center gap-1.5 min-w-0">
             <i class="fa-brands fa-google-drive shrink-0"></i>
-            <span>${escapeHtml(d.label || d.fileName || '첨부파일')}</span>
+            ${d._source === 'SUB' ? `<span class="px-1.5 py-0.5 rounded bg-indigo-50 text-indigo-800 border border-indigo-200 text-[10px] font-bold shrink-0">소업무: ${escapeHtml(d._subTitle)}</span>` : ''}
+            <span class="truncate">${escapeHtml(d.label || d.fileName || '첨부파일')}</span>
           </a>
-          <button type="button" onclick="removeDriveLinkEntry(${idx})" class="text-slate-400 hover:text-rose-600 p-1"><i class="fa-solid fa-xmark"></i></button>
+          ${d._source === 'MAIN'
+            ? `<button type="button" onclick="removeDriveLinkEntry(${d._mainIdx})" class="text-slate-400 hover:text-rose-600 p-1 shrink-0"><i class="fa-solid fa-xmark"></i></button>`
+            : `<button type="button" onclick="removeSubtaskDriveLink(${d._subIdx}, ${d._fileIdx})" class="text-slate-400 hover:text-rose-600 p-1 shrink-0"><i class="fa-solid fa-xmark"></i></button>`
+          }
         </div>
       `).join('');
 
-      const imgs = modalDriveLinks.filter(d => !d.uploading && (() => {
+      const imgs = combined.filter(d => !d.uploading && (() => {
         const name = (d.label || d.fileName || '').toLowerCase();
         const mime = (d.mimeType || '').toLowerCase();
         return mime.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|heic)$/i.test(name);
@@ -1875,7 +1502,7 @@
             return `
               <a href="${escapeHtml(img.url)}" target="_blank" rel="noopener" class="block rounded-lg overflow-hidden border border-sky-200 bg-white">
                 <img src="${thumb}" alt="${escapeHtml(img.label || '')}" class="w-full h-24 object-cover" onerror="this.style.display='none'" />
-                <div class="px-1.5 py-1 text-[10px] text-slate-600 truncate">${escapeHtml(img.label || '이미지')}</div>
+                <div class="px-1.5 py-1 text-[10px] text-slate-600 truncate">${img._source === 'SUB' ? `[${escapeHtml(img._subTitle)}] ` : ''}${escapeHtml(img.label || '이미지')}</div>
               </a>
             `;
           }).join('');
@@ -1885,434 +1512,78 @@
       }
     }
 
-    function addLogEntry() {
-      const author = document.getElementById('logAuthor')?.value || currentUserName || '봉사회장단';
-      const input = document.getElementById('logInput');
-      const text = (input?.value || '').trim();
+    function addModalLog() {
+      const author = document.getElementById('logAuthorSelect').value || currentUser || '미정';
+      const input = document.getElementById('logTextInput');
+      const text = input.value.trim();
       if (!text) return;
-      const nowStr = new Date().toLocaleString('ko-KR', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' });
-      modalLogs.unshift({ author, text, time: nowStr });
+      modalLogs.unshift({ author, text, time: nowTimeLabel() });
       input.value = '';
       renderModalLogs();
     }
 
+    function removeModalLog(idx) {
+      modalLogs.splice(idx, 1);
+      renderModalLogs();
+    }
+
     function renderModalLogs() {
-      const listEl = document.getElementById('logList');
-      if (!listEl) return;
+      const el = document.getElementById('modalLogsList');
       if (!modalLogs.length) {
-        listEl.innerHTML = '<div class="text-slate-400 text-center py-2">기록된 진행 경과가 없습니다.</div>';
+        el.innerHTML = '<div class="text-[11px] text-slate-400">아직 기록된 진행상황이 없습니다.</div>';
         return;
       }
-      listEl.innerHTML = modalLogs.map(l => `
-        <div class="bg-white p-2 rounded border border-slate-200/80">
-          <div class="flex justify-between text-[11px] text-slate-500 mb-0.5">
+      el.innerHTML = modalLogs.map((l, idx) => `
+        <div class="flex items-start justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs">
+          <div class="min-w-0 flex-1">
             <span class="font-bold text-indigo-800">${escapeHtml(l.author)}</span>
-            <span>${escapeHtml(l.time || '')}</span>
+            <span class="text-slate-400 text-[10px] ml-1">${escapeHtml(l.time || '')}</span>
+            <div class="text-slate-800 whitespace-pre-wrap break-words mt-0.5">${escapeHtml(l.text)}</div>
           </div>
-          <div class="text-slate-800">${escapeHtml(l.text)}</div>
+          <button type="button" onclick="removeModalLog(${idx})" class="text-slate-300 hover:text-rose-500"><i class="fa-solid fa-xmark"></i></button>
         </div>
       `).join('');
     }
 
-    async function saveTask() {
-      const title = (document.getElementById('inputTitle')?.value || '').trim();
-      if (!title) {
-        showToast('메인 업무 내용을 입력해 주세요.');
-        return;
-      }
-      if (modalStatus === '대기' && modalSubtasks.some(s => ['시작', '준비', '완료'].includes(s.status || (s.done ? '완료' : '대기')))) {
-        const hasPrep = modalSubtasks.some(s => (s.status || '') === '준비');
-        modalStatus = hasPrep ? '준비' : '시작';
-      }
-      const editId = document.getElementById('editTaskId').value;
-      const taskObj = {
-        id: editId || ('task_' + Date.now()),
+    async function saveTask(e) {
+      e.preventDefault();
+      const id = document.getElementById('editTaskId').value || ('task_' + Date.now());
+      const task = {
+        id,
         category: modalCategory,
-        title,
-        requester: document.getElementById('inputRequester')?.value || '',
-        startDate: document.getElementById('inputStartDate')?.value || '',
-        endDate: document.getElementById('inputEndDate')?.value || '',
-        status: modalStatus,
+        title: document.getElementById('inputTitle').value.trim(),
+        startDate: document.getElementById('inputStartDate').value,
+        endDate: document.getElementById('inputEndDate').value,
+        status: document.getElementById('inputStatus').value,
+        important: document.getElementById('inputImportant').checked,
+        requester: document.getElementById('inputRequester').value,
         assignees: [...modalAssignees],
-        notes: document.getElementById('inputNotes')?.value || '',
-        logs: [...modalLogs],
-        important: modalImportant,
-        driveLinks: [...modalDriveLinks],
-        subtasks: JSON.parse(JSON.stringify(modalSubtasks))
+        notes: document.getElementById('inputNotes').value.trim(),
+        subtasks: JSON.parse(JSON.stringify(modalSubtasks)),
+        driveLinks: JSON.parse(JSON.stringify(modalDriveLinks)),
+        logs: JSON.parse(JSON.stringify(modalLogs))
       };
 
-      const idx = tasks.findIndex(t => t.id === taskObj.id);
-      if (idx >= 0) tasks[idx] = taskObj;
-      else tasks.unshift(taskObj);
+      const idx = tasks.findIndex(t => t.id === id);
+      if (idx >= 0) tasks[idx] = task;
+      else tasks.unshift(task);
 
-      saveTasksToLocal();
       closeTaskModal();
       renderAll();
-      showToast('저장되었습니다.');
-      await postToSheet({ action: 'upsert', task: taskObj });
+      await syncTaskToSheets('upsert', { task });
+      showToast('업무가 저장되었습니다.');
     }
 
     async function deleteCurrentTask() {
-      const editId = document.getElementById('editTaskId').value;
-      if (!editId) return;
-      tasks = tasks.filter(t => t.id !== editId);
-      saveTasksToLocal();
+      const id = document.getElementById('editTaskId').value;
+      if (!id) return;
+      const t = tasks.find(x => x.id === id);
+      const cat = t ? t.category : '봉사회장단';
+      tasks = tasks.filter(x => x.id !== id);
       closeTaskModal();
       renderAll();
+      await syncTaskToSheets('delete', { id, category: cat });
       showToast('업무가 삭제되었습니다.');
-      await postToSheet({ action: 'delete', id: editId });
-    }
-
-    function cloneCurrentTask() {
-      const title = (document.getElementById('inputTitle')?.value || '').trim();
-      document.getElementById('editTaskId').value = '';
-      document.getElementById('modalTitle').textContent = '복제된 새 업무 등록';
-      document.getElementById('inputTitle').value = title ? `${title} (복사본)` : '';
-      modalStatus = '대기';
-      modalLogs = [];
-      modalSubtasks = modalSubtasks.map(s => ({ ...s, id: 'sub_' + Date.now() + Math.random(), status: '대기', logs: [], driveLinks: [] }));
-      document.getElementById('logSection').classList.add('hidden');
-      document.getElementById('deleteTaskBtn').classList.add('hidden');
-      document.getElementById('cloneTaskBtn').classList.add('hidden');
-      document.getElementById('reportTaskBtn').classList.add('hidden');
-      refreshModalControls();
-      showToast('기존 업무 구성을 복제했습니다. 날짜를 수정 후 저장하세요.');
-    }
-
-    function printCurrentTaskReport() {
-      const title = document.getElementById('inputTitle')?.value || '업무 보고서';
-      const req = document.getElementById('inputRequester')?.value || '-';
-      const period = `${document.getElementById('inputStartDate')?.value || ''} ~ ${document.getElementById('inputEndDate')?.value || ''}`;
-      const notes = document.getElementById('inputNotes')?.value || '-';
-      const subsHtml = modalSubtasks.map(s => {
-        const subLogStr = (s.logs || []).map(l => `<div style="margin-left:14px;color:#475569;font-size:12px;">└ [${escapeHtml(l.author)}] ${escapeHtml(l.text)} (${escapeHtml(l.time || '')})</div>`).join('');
-        return `<li>[${s.status || '대기'}] ${escapeHtml(s.title)}${s.dueDate ? ` (마감: ${escapeHtml(s.dueDate)})` : ''} - ${(s.assignees || []).join(', ') || '미정'}${subLogStr}</li>`;
-      }).join('') || '<li>없음</li>';
-      const logsHtml = modalLogs.map(l => `<li>[${escapeHtml(l.author)}] ${escapeHtml(l.text)} (${escapeHtml(l.time || '')})</li>`).join('') || '<li>없음</li>';
-
-      const win = window.open('', '_blank');
-      if (!win) return;
-      win.document.write(`
-        <html lang="ko"><head><title>${escapeHtml(title)} - 결과 보고서</title>
-        <style>body{font-family:sans-serif;padding:32px;line-height:1.6;color:#111}h1{border-bottom:2px solid #4338ca;padding-bottom:8px}table{width:100%;border-collapse:collapse;margin:16px 0}th,td{border:1px solid #cbd5e1;padding:8px;text-align:left}th{background:#f1f5f9;width:120px}</style>
-        </head><body>
-        <h1>[${escapeHtml(modalCategory)}] 사역 결과 보고서</h1>
-        <table>
-          <tr><th>업무명</th><td>${escapeHtml(title)}</td></tr>
-          <tr><th>진행기간</th><td>${escapeHtml(period)}</td></tr>
-          <tr><th>진행상태</th><td>${escapeHtml(modalStatus)}</td></tr>
-          <tr><th>요청자</th><td>${escapeHtml(req)}</td></tr>
-          <tr><th>진행자</th><td>${escapeHtml(modalAssignees.join(', ') || '-')}</td></tr>
-          <tr><th>세부요약</th><td>${escapeHtml(notes)}</td></tr>
-        </table>
-        <h3>세부 소업무 내역</h3><ul>${subsHtml}</ul>
-        <h3>진행 상황 기록</h3><ul>${logsHtml}</ul>
-        <script>window.onload=function(){window.print();}<\/script>
-        </body></html>
-      `);
-      win.document.close();
-    }
-
-    function openGoogleCalendarForCurrent() {
-      const title = encodeURIComponent(`[${modalCategory}] ` + (document.getElementById('inputTitle')?.value || '업무'));
-      const s = (document.getElementById('inputStartDate')?.value || '').replace(/-/g, '');
-      const e = (document.getElementById('inputEndDate')?.value || '').replace(/-/g, '');
-      const details = encodeURIComponent(document.getElementById('inputNotes')?.value || '');
-      const dates = s && e ? `&dates=${s}/${e}` : '';
-      window.open(`https://calendar.google.com/calendar/render?action=TEMPLATE&text=${title}${dates}&details=${details}`, '_blank');
-    }
-
-    function downloadIcsAlarmForCurrent() {
-      const title = (document.getElementById('inputTitle')?.value || '업무').replace(/\n/g, ' ');
-      const end = (document.getElementById('inputEndDate')?.value || new Date().toISOString().slice(0, 10)).replace(/-/g, '');
-      const ics = [
-        'BEGIN:VCALENDAR',
-        'VERSION:2.0',
-        'BEGIN:VEVENT',
-        `DTSTART;VALUE=DATE:${end}`,
-        `DTEND;VALUE=DATE:${end}`,
-        `SUMMARY:[${modalCategory}] ${title}`,
-        'BEGIN:VALARM',
-        'TRIGGER:-PT9H',
-        'ACTION:DISPLAY',
-        `DESCRIPTION:${title}`,
-        'END:VALARM',
-        'END:VEVENT',
-        'END:VCALENDAR'
-      ].join('\r\n');
-      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `${title}.ics`;
-      a.click();
-    }
-
-    function renderCalendar(list) {
-      const year = calendarDate.getFullYear();
-      const month = calendarDate.getMonth();
-      document.getElementById('calendarMonthTitle').textContent = `${year}년 ${month + 1}월`;
-      const firstDay = new Date(year, month, 1).getDay();
-      const lastDate = new Date(year, month + 1, 0).getDate();
-      const grid = document.getElementById('calendarGrid');
-      let html = '';
-      for (let i = 0; i < firstDay; i++) {
-        html += '<div class="min-h-[82px] bg-slate-50 rounded-lg border border-slate-100"></div>';
-      }
-      for (let d = 1; d <= lastDate; d++) {
-        const ds = `${year}-${String(month + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
-        const dayTasks = list.filter(t => (t.startDate && t.endDate && ds >= t.startDate && ds <= t.endDate) || t.endDate === ds);
-        const dayCalEvents = calendarEvents.filter(ev => ev.startDate && ev.endDate && ds >= ev.startDate && ds <= ev.endDate);
-        const calHtml = dayCalEvents.slice(0, 3).map(ev => {
-          const cls = ev.calendarType === 'sermon'
-            ? 'bg-rose-50 text-rose-700 border border-rose-200'
-            : 'bg-sky-50 text-sky-700 border border-sky-200';
-          const prefix = ev.time ? `${ev.time} ` : '';
-          return `<div title="[${escapeHtml(ev.calendarLabel)}] ${escapeHtml(ev.title)}" class="px-1 py-0.5 rounded text-[10px] font-medium truncate ${cls}">${escapeHtml(prefix + ev.title)}</div>`;
-        }).join('');
-        html += `
-          <div class="min-h-[82px] p-1 bg-white rounded-lg border border-slate-200 flex flex-col gap-1">
-            <div class="text-[11px] font-bold text-slate-600">${d}</div>
-            ${dayTasks.slice(0, 3).map(t => `<div onclick="openTaskModal('${t.id}')" class="px-1 py-0.5 rounded text-[10px] font-medium truncate cursor-pointer ${getStatusBadgeClass(t.status)}">${escapeHtml(t.title)}</div>`).join('')}
-            ${calHtml}
-          </div>
-        `;
-      }
-      grid.innerHTML = html;
-    }
-
-    function changeMonth(delta) {
-      calendarDate = new Date(calendarDate.getFullYear(), calendarDate.getMonth() + delta, 1);
-      renderAll();
-    }
-
-    function resetToTodayMonth() {
-      calendarDate = new Date();
-      renderAll();
-    }
-
-    function getMyNotifications() {
-      if (!currentUserName) return [];
-      const items = [];
-      tasks.forEach(t => {
-        if (t.status === '완료') return;
-        const isMine = (t.assignees || []).includes(currentUserName) ||
-          (t.subtasks || []).some(s => (s.assignees || []).includes(currentUserName) || s.assignee === currentUserName);
-        if (!isMine) return;
-
-        const dday = getDDayInfo(t.endDate, t.status);
-        if (dday) {
-          items.push({
-            id: `due_${t.id}_${t.endDate}`,
-            taskId: t.id,
-            title: `[${dday.label}] ${t.title}`,
-            desc: `마감일: ${t.endDate} · 상태: ${t.status}`
-          });
-        }
-        items.push({
-          id: `assign_${t.id}_${currentUserName}`,
-          taskId: t.id,
-          title: `[배정됨] ${t.title}`,
-          desc: `진행자: ${(t.assignees || []).join(', ') || '-'}`
-        });
-      });
-      return items;
-    }
-
-    function refreshNotifications() {
-      const items = getMyNotifications();
-      const unread = items.filter(it => !readNotifyIds.includes(it.id));
-      const badge = document.getElementById('notifyBadgeCount');
-      if (badge) {
-        if (unread.length > 0) {
-          badge.textContent = unread.length;
-          badge.classList.remove('hidden');
-        } else {
-          badge.classList.add('hidden');
-        }
-      }
-    }
-
-    function openNotificationModal() {
-      const items = getMyNotifications();
-      const box = document.getElementById('notificationListBox');
-      if (box) {
-        if (!currentUserName) {
-          box.innerHTML = '<div class="py-8 text-center text-slate-500">상단 [내 이름] 버튼을 눌러 본인 이름을 먼저 설정해 주세요.</div>';
-        } else if (!items.length) {
-          box.innerHTML = '<div class="py-8 text-center text-slate-400">현재 배정되거나 마감 임박한 알림이 없습니다.</div>';
-        } else {
-          box.innerHTML = items.map(it => {
-            const isRead = readNotifyIds.includes(it.id);
-            return `
-              <div onclick="closeNotificationModal();openTaskModal('${it.taskId}')" class="p-3 rounded-xl border cursor-pointer transition ${isRead ? 'bg-slate-50 border-slate-200 opacity-75' : 'bg-indigo-50/60 border-indigo-200 font-semibold'}">
-                <div class="text-slate-900">${escapeHtml(it.title)}</div>
-                <div class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(it.desc)}</div>
-              </div>
-            `;
-          }).join('');
-        }
-      }
-      const modal = document.getElementById('notificationModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeNotificationModal() {
-      const modal = document.getElementById('notificationModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function markAllNotificationsRead() {
-      const items = getMyNotifications();
-      readNotifyIds = Array.from(new Set([...readNotifyIds, ...items.map(i => i.id)]));
-      try { localStorage.setItem(NOTIFY_READ_KEY, JSON.stringify(readNotifyIds)); } catch (e) {}
-      refreshNotifications();
-      openNotificationModal();
-    }
-
-    function requestAppNotificationPermission() {
-      if ('Notification' in window) {
-        Notification.requestPermission().then(p => {
-          showToast(p === 'granted' ? '기기 알림이 허용되었습니다.' : '브라우저 설정에서 알림을 허용해 주세요.');
-        });
-      }
-    }
-
-    function openSettingsModal() {
-      document.getElementById('gasUrlInput').value = settings.gasUrl || DEFAULT_GAS_URL;
-      document.getElementById('sharedDriveRootInput').value = settings.sharedDriveUrl || '';
-      document.getElementById('gcalEmbedInput').value = settings.gcalEmbedUrl || '';
-      const modal = document.getElementById('settingsModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeSettingsModal() {
-      const modal = document.getElementById('settingsModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function saveSettings() {
-      settings.gasUrl = (document.getElementById('gasUrlInput')?.value || '').trim() || DEFAULT_GAS_URL;
-      settings.sharedDriveUrl = (document.getElementById('sharedDriveRootInput')?.value || '').trim();
-      settings.gcalEmbedUrl = (document.getElementById('gcalEmbedInput')?.value || '').trim();
-      try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(settings)); } catch (e) {}
-      updateExternalLinksUI();
-      closeSettingsModal();
-      fetchFromSheet(false);
-    }
-
-    function exportJsonBackup() {
-      const blob = new Blob([JSON.stringify(tasks, null, 2)], { type: 'application/json' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `봉사회장단_워크스페이스_백업_${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-    }
-
-    function importJsonBackup(event) {
-      const file = event.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = () => {
-        try {
-          const parsed = JSON.parse(reader.result);
-          if (Array.isArray(parsed)) {
-            tasks = parsed;
-            saveTasksToLocal();
-            renderAll();
-            showToast('백업 파일이 복원되었습니다.');
-          }
-        } catch (e) { showToast('올바른 백업 파일이 아닙니다.'); }
-      };
-      reader.readAsText(file);
-    }
-
-    window.addEventListener('beforeinstallprompt', (e) => {
-      e.preventDefault();
-      deferredInstallPrompt = e;
-      updateInstallButtonVisibility();
-    });
-
-    function isAppInstalledOrDismissed() {
-      const isStandalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-      let isDismissed = false;
-      try { isDismissed = localStorage.getItem(INSTALL_DISMISSED_KEY) === '1'; } catch (e) {}
-      return isStandalone || isDismissed;
-    }
-
-    function updateInstallButtonVisibility() {
-      const wrap = document.getElementById('installAppBtnWrap');
-      if (!wrap) return;
-      if (isAppInstalledOrDismissed() || !deferredInstallPrompt) {
-        wrap.classList.add('hidden');
-        wrap.classList.remove('flex');
-      } else {
-        wrap.classList.remove('hidden');
-        wrap.classList.add('flex');
-      }
-    }
-
-    function dismissInstallButton() {
-      try { localStorage.setItem(INSTALL_DISMISSED_KEY, '1'); } catch (e) {}
-      updateInstallButtonVisibility();
-      showToast('설치 버튼이 숨겨졌습니다.');
-    }
-
-    function triggerAppInstall() {
-      if (deferredInstallPrompt) {
-        deferredInstallPrompt.prompt();
-        deferredInstallPrompt.userChoice.then(choice => {
-          if (choice && choice.outcome === 'accepted') {
-            try { localStorage.setItem(INSTALL_DISMISSED_KEY, '1'); } catch (e) {}
-          }
-        }).finally(() => {
-          deferredInstallPrompt = null;
-          updateInstallButtonVisibility();
-        });
-      } else {
-        openInstallGuideModal();
-      }
-    }
-
-    function openInstallGuideModal() {
-      const modal = document.getElementById('installGuideModal');
-      modal.classList.remove('hidden');
-      modal.classList.add('flex');
-    }
-
-    function closeInstallGuideModal() {
-      const modal = document.getElementById('installGuideModal');
-      modal.classList.add('hidden');
-      modal.classList.remove('flex');
-    }
-
-    function copyTextFallback(text, msg) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      document.body.appendChild(ta);
-      ta.select();
-      try { document.execCommand('copy'); showToast(msg); } catch (e) {}
-      document.body.removeChild(ta);
-    }
-
-    function showToast(msg) {
-      const el = document.getElementById('toast');
-      if (!el) return;
-      el.textContent = msg;
-      el.classList.remove('opacity-0');
-      clearTimeout(el._t);
-      el._t = setTimeout(() => el.classList.add('opacity-0'), 2600);
-    }
-
-    function escapeHtml(str) {
-      return String(str || '')
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
