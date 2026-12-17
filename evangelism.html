@@ -303,7 +303,7 @@
         </div>
 
         <div class="flex items-center justify-between gap-2 pt-2 border-t border-slate-200 sticky bottom-0 bg-white pb-1">
-          <button type="button" id="deleteTaskBtn" onclick="deleteCurrentTask()" class="hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
+          <button type="button" id="deleteTaskBtn" onclick="openDeleteConfirmModal()" class="hidden px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 text-xs font-bold">
             <i class="fa-regular fa-trash-can mr-1"></i>삭제
           </button>
           <div class="flex items-center gap-2 ml-auto">
@@ -312,6 +312,32 @@
           </div>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- 업무 삭제 확인 모달 (구글 드라이브 폴더 삭제 선택) -->
+  <div id="deleteConfirmModal" class="hidden fixed inset-0 z-[60] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl w-full max-w-sm p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center gap-2.5 text-rose-600">
+        <div class="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0">
+          <i class="fa-regular fa-trash-can"></i>
+        </div>
+        <div>
+          <h3 class="text-sm font-extrabold text-slate-900">업무를 삭제할까요?</h3>
+          <p class="text-[11px] text-slate-500">삭제된 업무는 양쪽 워크스페이스에서 제거됩니다.</p>
+        </div>
+      </div>
+      <label id="deleteFolderOptionBox" class="hidden items-start gap-2 p-3 rounded-xl bg-amber-50 border border-amber-200 cursor-pointer text-xs text-amber-900">
+        <input id="deleteFolderCheckbox" type="checkbox" class="mt-0.5 accent-rose-600" />
+        <span>
+          <b class="block">구글 드라이브 업무 폴더도 휴지통으로 이동</b>
+          <span class="text-[11px] text-amber-800/80">체크 해제 시 드라이브의 파일과 폴더는 안전하게 남겨둡니다.</span>
+        </span>
+      </label>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeDeleteConfirmModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">취소</button>
+        <button type="button" onclick="confirmDeleteTask()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">삭제하기</button>
+      </div>
     </div>
   </div>
 
@@ -325,7 +351,7 @@
       <p class="text-xs text-slate-500">내 이름을 선택하면 <b>[내 할 일만]</b> 필터와 기록 작성자가 자동으로 지정됩니다.</p>
       <div class="space-y-3">
         <div>
-          <div class="text-[11px] font-bold text-teal-700 mb-1.5">전도인실</div>
+          <div class="text-[11px] font-bold text-rose-700 mb-1.5">전도인실</div>
           <div id="profileEvangMembers" class="flex flex-wrap gap-1.5"></div>
         </div>
         <div>
@@ -403,6 +429,29 @@
 
     function escapeHtml(str) {
       return String(str || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function getMemberChipClass(name, active) {
+      const isEvang = EVANGELISM_MEMBERS.includes(name);
+      if (name === '미정') {
+        return active
+          ? 'bg-slate-600 text-white border-slate-600 shadow-2xs'
+          : 'bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200';
+      }
+      if (isEvang) {
+        return active
+          ? 'bg-rose-600 text-white border-rose-600 shadow-2xs'
+          : 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100';
+      }
+      return active
+        ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs'
+        : 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100';
+    }
+
+    function getMemberBadgeClass(name) {
+      if (name === '미정') return 'bg-slate-100 text-slate-500 border border-slate-200';
+      if (EVANGELISM_MEMBERS.includes(name)) return 'bg-rose-50 text-rose-700 border border-rose-200';
+      return 'bg-indigo-50 text-indigo-700 border border-indigo-200';
     }
 
     function showToast(msg) {
@@ -517,12 +566,12 @@
       const bEl = document.getElementById('profileBoardMembers');
       if (eEl) {
         eEl.innerHTML = EVANGELISM_MEMBERS.map(m => `
-          <button type="button" onclick="selectCurrentUser('${m}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${currentUser === m ? 'bg-teal-600 text-white border-teal-600' : 'bg-teal-50 text-teal-800 border-teal-200 hover:bg-teal-100'}">${m}</button>
+          <button type="button" onclick="selectCurrentUser('${m}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${getMemberChipClass(m, currentUser === m)}">${m}</button>
         `).join('');
       }
       if (bEl) {
         bEl.innerHTML = BOARD_MEMBERS.map(m => `
-          <button type="button" onclick="selectCurrentUser('${m}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${currentUser === m ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-indigo-50 text-indigo-800 border-indigo-200 hover:bg-indigo-100'}">${m}</button>
+          <button type="button" onclick="selectCurrentUser('${m}')" class="px-3 py-1.5 rounded-xl text-xs font-bold border ${getMemberChipClass(m, currentUser === m)}">${m}</button>
         `).join('');
       }
     }
@@ -567,14 +616,11 @@
 
     function renderFilterBars() {
       const makeBtn = (name, active, type) => {
-        const isEvang = EVANGELISM_MEMBERS.includes(name);
         const cls = active
           ? 'bg-slate-900 text-white border-slate-900'
           : name === '전체'
             ? 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
-            : isEvang
-              ? 'bg-rose-50 text-rose-700 border-rose-200 hover:bg-rose-100'
-              : 'bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100';
+            : getMemberChipClass(name, false);
         return `<button type="button" onclick="setPersonFilter('${type}','${name}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition shrink-0 ${cls}">${name}</button>`;
       };
       const rEl = document.getElementById('requesterFilterBar');
@@ -743,7 +789,7 @@
               <div class="flex items-center gap-1.5 flex-wrap text-[11px] text-slate-500">
                 ${(t.startDate || t.endDate) ? `<span><i class="fa-regular fa-calendar mr-1"></i>${escapeHtml(t.startDate || '')} ~ ${escapeHtml(t.endDate || '')}</span>` : ''}
                 <div class="flex items-center gap-1 flex-wrap">
-                  ${(t.assignees || []).map(a => `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${EVANGELISM_MEMBERS.includes(a) ? 'bg-rose-50 text-rose-700' : a === '미정' ? 'bg-slate-100 text-slate-500' : 'bg-indigo-50 text-indigo-700'}">${escapeHtml(a)}</span>`).join('')}
+                  ${(t.assignees || []).map(a => `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${getMemberBadgeClass(a)}">${escapeHtml(a)}</span>`).join('')}
                 </div>
               </div>
             </div>
@@ -896,7 +942,7 @@
       const el = document.getElementById('modalAssigneesPool');
       el.innerHTML = ALL_MEMBERS.map(m => {
         const active = modalAssignees.includes(m);
-        return `<button type="button" onclick="toggleModalAssignee('${m}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${active ? 'bg-teal-600 text-white border-teal-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">${m}</button>`;
+        return `<button type="button" onclick="toggleModalAssignee('${m}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${getMemberChipClass(m, active)}">${m}</button>`;
       }).join('');
     }
     function toggleModalAssignee(name) {
@@ -910,7 +956,7 @@
       const el = document.getElementById('newSubtaskAssigneesPool');
       el.innerHTML = ALL_MEMBERS.map(m => {
         const active = newSubtaskAssignees.includes(m);
-        return `<button type="button" onclick="toggleNewSubtaskAssignee('${m}')" class="px-2 py-0.5 rounded-md text-[10px] font-bold border transition ${active ? 'bg-teal-600 text-white border-teal-600' : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'}">${m}</button>`;
+        return `<button type="button" onclick="toggleNewSubtaskAssignee('${m}')" class="px-2 py-0.5 rounded-md text-[10px] font-bold border transition ${getMemberChipClass(m, active)}">${m}</button>`;
       }).join('');
     }
     function toggleNewSubtaskAssignee(name) {
@@ -1063,8 +1109,8 @@
               </div>
               <div class="flex flex-wrap gap-1.5">
                 ${ALL_MEMBERS.map(m => `
-                  <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-slate-200 bg-slate-50 text-[10px] font-bold cursor-pointer">
-                    <input type="checkbox" name="editSubAsg_${idx}" value="${m}" ${(sub.assignees || []).includes(m) ? 'checked' : ''} class="accent-teal-600" />${m}
+                  <label class="inline-flex items-center gap-1 px-2 py-0.5 rounded border text-[10px] font-bold cursor-pointer ${getMemberBadgeClass(m)}">
+                    <input type="checkbox" name="editSubAsg_${idx}" value="${m}" ${(sub.assignees || []).includes(m) ? 'checked' : ''} class="${EVANGELISM_MEMBERS.includes(m) ? 'accent-rose-600' : 'accent-indigo-600'}" />${m}
                   </label>
                 `).join('')}
               </div>
@@ -1133,7 +1179,7 @@
                   ${subLogs.length ? `<span class="text-[10px] text-teal-600 font-bold"><i class="fa-regular fa-comment-dots mr-0.5"></i>${subLogs.length}</span>` : ''}
                 </div>
                 <div class="flex items-center gap-1 flex-wrap">
-                  ${(sub.assignees || []).map(a => `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-50 text-teal-700">${escapeHtml(a)}</span>`).join('')}
+                  ${(sub.assignees || []).map(a => `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${getMemberBadgeClass(a)}">${escapeHtml(a)}</span>`).join('')}
                 </div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
@@ -1342,14 +1388,19 @@
       renderModalDriveLinks();
     }
 
-    function openCurrentTaskDriveFolder() {
+    function findCurrentTaskFolderUrl() {
       const allFiles = [
         ...(modalDriveLinks || []),
         ...(modalSubtasks || []).flatMap(s => Array.isArray(s.driveLinks) ? s.driveLinks : [])
       ];
       const withFolder = allFiles.find(f => !f.uploading && f.folderUrl);
-      if (withFolder && withFolder.folderUrl) {
-        window.open(withFolder.folderUrl, '_blank', 'noopener');
+      return withFolder ? withFolder.folderUrl : '';
+    }
+
+    function openCurrentTaskDriveFolder() {
+      const folderUrl = findCurrentTaskFolderUrl();
+      if (folderUrl) {
+        window.open(folderUrl, '_blank', 'noopener');
         return;
       }
       if (settings.sharedDriveUrl) {
@@ -1490,14 +1541,40 @@
       showToast('업무가 저장되었습니다.');
     }
 
-    async function deleteCurrentTask() {
+    function openDeleteConfirmModal() {
       const id = document.getElementById('editTaskId').value;
       if (!id) return;
+      const folderUrl = findCurrentTaskFolderUrl();
+      const box = document.getElementById('deleteFolderOptionBox');
+      const chk = document.getElementById('deleteFolderCheckbox');
+      if (chk) chk.checked = false;
+      if (box) {
+        if (folderUrl) {
+          box.classList.remove('hidden');
+          box.classList.add('flex');
+        } else {
+          box.classList.add('hidden');
+          box.classList.remove('flex');
+        }
+      }
+      document.getElementById('deleteConfirmModal').classList.remove('hidden');
+    }
+
+    function closeDeleteConfirmModal() {
+      document.getElementById('deleteConfirmModal').classList.add('hidden');
+    }
+
+    async function confirmDeleteTask() {
+      const id = document.getElementById('editTaskId').value;
+      if (!id) return;
+      const folderUrl = findCurrentTaskFolderUrl();
+      const deleteFolder = Boolean(document.getElementById('deleteFolderCheckbox')?.checked && folderUrl);
+      closeDeleteConfirmModal();
       tasks = tasks.filter(x => x.id !== id);
       closeTaskModal();
       renderAll();
-      await syncTaskToSheets('delete', { id, category: '전도인실' });
-      showToast('업무가 삭제되었습니다.');
+      await syncTaskToSheets('delete', { id, category: '전도인실', deleteFolder, folderUrl });
+      showToast(deleteFolder ? '업무와 드라이브 폴더가 휴지통으로 이동되었습니다.' : '업무가 삭제되었습니다.');
     }
 
     window.addEventListener('DOMContentLoaded', initApp);
