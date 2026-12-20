@@ -1292,6 +1292,42 @@
                 <textarea id="subLogInput_${idx}" rows="2" placeholder="중간보고 및 진행 경과를 자유롭게 기록하세요..." class="sm:order-2 flex-1 w-full px-2.5 py-1.5 bg-white border border-slate-300 rounded-lg text-xs focus:outline-none focus:border-teal-500 resize-y"></textarea>
               </div>
               ${subLogs.length ? `<div class="space-y-1 max-h-48 overflow-y-auto pt-0.5">${subLogs.map((l, lIdx) => {
+                const isEditingLog = editingSubtaskLog.subId === sub.id && editingSubtaskLog.logIdx === lIdx;
+                if (isEditingLog) {
+                  return `
+                    <div class="bg-white border-2 border-teal-400 rounded-lg p-2 space-y-1.5 text-xs">
+                      <div class="flex items-center justify-between gap-1.5">
+                        <select id="editSubLogAuthor_${idx}_${lIdx}" class="px-2 py-1 bg-white border border-slate-300 rounded text-[11px] font-semibold">
+                          ${ALL_MEMBERS.map(m => `<option value="${m}" ${m === l.author ? 'selected' : ''}>${m}</option>`).join('')}
+                        </select>
+                        <div class="flex items-center gap-1">
+                          <button type="button" onclick="cancelEditSubtaskLog()" class="px-2 py-1 rounded bg-slate-100 text-slate-700 text-[10px] font-bold">취소</button>
+                          <button type="button" onclick="saveEditSubtaskLog(${idx}, ${lIdx})" class="px-2 py-1 rounded bg-teal-600 text-white text-[10px] font-bold">수정 완료</button>
+                        </div>
+                      </div>
+                      <textarea id="editSubLogInput_${idx}_${lIdx}" rows="2" class="w-full px-2 py-1 bg-white border border-slate-300 rounded text-xs focus:outline-none focus:border-teal-500 resize-y">${escapeHtml(l.text)}</textarea>
+                    </div>
+                  `;
+                }
+                return `
+                  <div class="flex items-start justify-between gap-2 bg-white px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs">
+                    <div class="min-w-0 flex-1">
+                      <span class="font-bold text-teal-800">${escapeHtml(l.author)}</span>
+                      <span class="text-slate-400 text-[10px] ml-1">${escapeHtml(l.time || '')}${l.edited ? ' (수정됨)' : ''}</span>
+                      <div class="text-slate-800 whitespace-pre-wrap break-words mt-0.5">${escapeHtml(l.text)}</div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" onclick="startEditSubtaskLog('${escapeHtml(sub.id)}', ${lIdx})" class="p-0.5 text-slate-400 hover:text-teal-600" title="기록 수정"><i class="fa-solid fa-pen text-[10px]"></i></button>
+                      <button type="button" onclick="removeSubtaskLog(${idx}, ${lIdx})" class="p-0.5 text-slate-300 hover:text-rose-500" title="기록 삭제"><i class="fa-solid fa-xmark text-xs"></i></button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}</div>` : ''}
+            </div>
+          </div>
+        ` : '';
+
+        return `
           <div class="bg-white border border-teal-100 rounded-xl overflow-hidden">
             <div class="px-2.5 py-2 flex items-center justify-between gap-2">
               <div onclick="toggleSubtaskExpand('${escapeHtml(sub.id)}')" class="flex-1 min-w-0 cursor-pointer space-y-0.5">
