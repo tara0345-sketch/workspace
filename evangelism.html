@@ -395,7 +395,7 @@
       <p class="text-xs text-slate-500">내 이름을 선택하면 <b>[내 할 일만]</b> 필터와 기록 작성자가 자동으로 지정됩니다.</p>
       <div class="space-y-3">
         <div>
-          <div class="text-[11px] font-bold text-rose-700 mb-1.5">전도인실</div>
+          <div class="text-[11px] font-bold text-rose-700 mb-1.5">전도인</div>
           <div id="profileEvangMembers" class="flex flex-wrap gap-1.5"></div>
         </div>
         <div>
@@ -467,6 +467,7 @@
     let newSubtaskAssignees = [];
     let expandedSubtaskIds = new Set();
     let editingSubtaskId = null;
+    let editingSubtaskLog = { subId: null, logIdx: -1 };
     let activeEditingTaskId = null;
     let pendingUploadCount = 0;
     let deferredPrompt = null;
@@ -959,6 +960,7 @@
     function openTaskModal(id = null) {
       activeEditingTaskId = id;
       editingSubtaskId = null;
+      editingSubtaskLog = { subId: null, logIdx: -1 };
       expandedSubtaskIds = new Set();
       newSubtaskAssignees = [];
       document.getElementById('newSubtaskTitle').value = '';
@@ -1163,7 +1165,38 @@
       const sub = modalSubtasks[subIdx];
       if (!sub || !Array.isArray(sub.logs)) return;
       sub.logs.splice(logIdx, 1);
+      editingSubtaskLog = { subId: null, logIdx: -1 };
       renderModalSubtasks();
+    }
+
+    function startEditSubtaskLog(subId, logIdx) {
+      editingSubtaskLog = { subId, logIdx };
+      renderModalSubtasks();
+    }
+
+    function cancelEditSubtaskLog() {
+      editingSubtaskLog = { subId: null, logIdx: -1 };
+      renderModalSubtasks();
+    }
+
+    function saveEditSubtaskLog(subIdx, logIdx) {
+      const sub = modalSubtasks[subIdx];
+      if (!sub || !Array.isArray(sub.logs) || !sub.logs[logIdx]) return;
+      const newAuthor = document.getElementById(`editSubLogAuthor_${subIdx}_${logIdx}`)?.value || sub.logs[logIdx].author;
+      const newText = (document.getElementById(`editSubLogInput_${subIdx}_${logIdx}`)?.value || '').trim();
+      if (!newText) {
+        showToast('수정할 내용을 입력해 주세요.');
+        return;
+      }
+      sub.logs[logIdx] = {
+        ...sub.logs[logIdx],
+        author: newAuthor,
+        text: newText,
+        edited: true
+      };
+      editingSubtaskLog = { subId: null, logIdx: -1 };
+      renderModalSubtasks();
+      showToast('소업무 진행상황이 수정되었습니다. (하단 [저장하기]를 눌러 반영해 주세요)');
     }
 
     function renderModalSubtasks() {
@@ -1222,38 +1255,38 @@
                 </div>
                 <label class="px-2 py-0.5 rounded bg-sky-600 hover:bg-sky-700 text-white text-[10px] font-bold cursor-pointer transition shrink-0">
                   <i class="fa-solid fa-upload mr-1"></i>파일 올리기
-                  <input type="file" multiple accept="image/*,.pdf,.hwp,.hwpx,.xlsx,.xls,.csv,.doc,.docx,.txt,.zip" onchange="handleSubtaskFileUpload(event, ${idx})" class="hidden" />
-                </label>
-              </div>
-              ${subFiles.length ? `<div class="space-y-1">${subFiles.map((f, fIdx) => f.uploading ? `
-                <div class="text-[11px] text-amber-800 bg-amber-50 px-2 py-1 rounded border border-amber-200"><i class="fa-solid fa-spinner fa-spin mr-1"></i>${escapeHtml(f.label)}</div>
-              ` : `
-                <div class="flex items-center justify-between bg-white px-2 py-1 rounded border border-sky-100 text-[11px]">
-                  <a href="${escapeHtml(f.url)}" target="_blank" rel="noopener" class="text-sky-700 hover:underline font-medium truncate"><i class="fa-brands fa-google-drive mr-1"></i>${escapeHtml(f.label || f.fileName || '첨부파일')}</a>
-                  <button type="button" onclick="removeSubtaskDriveLink(${idx}, ${fIdx})" class="text-slate-400 hover:text-rose-600 px-1"><i class="fa-solid fa-xmark"></i></button>
-                </div>
-              `).join('')}</div>` : ''}
-            </div>
-
-            <div class="pt-1.5 border-t border-slate-200/80 space-y-1.5">
-              <div class="text-[11px] font-bold text-slate-700"><i class="fa-regular fa-comment-dots mr-1 text-teal-600"></i>소업무 진행상황 기록</div>
-              <div class="flex flex-col sm:flex-row sm:items-start gap-1">
-                <select id="subLogAuthor_${idx}" class="px-2 py-1.5 bg-white border border-slate-300 rounded text-[11px] shrink-0">
-                  ${ALL_MEMBERS.map(m => `<option value="${m}" ${m === defaultAuthor ? 'selected' : ''}>${m}</option>`).join('')}
-                </select>
-                <textarea id="subLogInput_${idx}" rows="2" placeholder="중간보고 및 진행 경과를 여러 줄로 자유롭게 기록하세요..." class="flex-1 px-2.5 py-1.5 bg-white border border-slate-300 rounded text-[11px] leading-relaxed focus:outline-none focus:border-teal-500 resize-y"></textarea>
-                <button type="button" onclick="addSubtaskLog(${idx})" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded text-[11px] font-semibold shrink-0">기록</button>
-              </div>
-              ${subLogs.length ? `<div class="space-y-1 max-h-40 overflow-y-auto">${subLogs.map((l, lIdx) => `
-                <div class="flex items-start justify-between gap-2 bg-white px-2.5 py-1.5 rounded border border-slate-200/70 text-[11px]">
-                  <div class="min-w-0 flex-1">
-                    <span class="font-bold text-teal-800">${escapeHtml(l.author)}</span>
-                    <span class="text-slate-400 text-[10px] ml-1">${escapeHtml(l.time || '')}</span>
-                    <div class="text-slate-800 break-words whitespace-pre-wrap mt-0.5 leading-relaxed">${escapeHtml(l.text)}</div>
+              ${subLogs.length ? `<div class="space-y-1 max-h-40 overflow-y-auto">${subLogs.map((l, lIdx) => {
+                const isEditingLog = editingSubtaskLog.subId === sub.id && editingSubtaskLog.logIdx === lIdx;
+                if (isEditingLog) {
+                  return `
+                    <div class="bg-teal-50/70 px-2.5 py-2 rounded border-2 border-teal-400 space-y-1.5 text-[11px]">
+                      <div class="flex items-center justify-between gap-1.5">
+                        <select id="editSubLogAuthor_${idx}_${lIdx}" class="px-2 py-1 bg-white border border-slate-300 rounded text-[11px] font-semibold">
+                          ${ALL_MEMBERS.map(m => `<option value="${m}" ${m === l.author ? 'selected' : ''}>${m}</option>`).join('')}
+                        </select>
+                        <div class="flex items-center gap-1">
+                          <button type="button" onclick="cancelEditSubtaskLog()" class="px-2 py-1 rounded bg-white border border-slate-300 text-slate-600 text-[10px] font-bold">취소</button>
+                          <button type="button" onclick="saveEditSubtaskLog(${idx}, ${lIdx})" class="px-2 py-1 rounded bg-teal-600 text-white text-[10px] font-bold">수정 완료</button>
+                        </div>
+                      </div>
+                      <textarea id="editSubLogInput_${idx}_${lIdx}" rows="3" class="w-full px-2 py-1.5 bg-white border border-slate-300 rounded text-[11px] leading-relaxed focus:outline-none focus:border-teal-500 resize-y">${escapeHtml(l.text)}</textarea>
+                    </div>
+                  `;
+                }
+                return `
+                  <div class="flex items-start justify-between gap-2 bg-white px-2.5 py-1.5 rounded border border-slate-200/70 text-[11px]">
+                    <div class="min-w-0 flex-1">
+                      <span class="font-bold text-teal-800">${escapeHtml(l.author)}</span>
+                      <span class="text-slate-400 text-[10px] ml-1">${escapeHtml(l.time || '')}${l.edited ? ' (수정됨)' : ''}</span>
+                      <div class="text-slate-800 break-words whitespace-pre-wrap mt-0.5 leading-relaxed">${escapeHtml(l.text)}</div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <button type="button" onclick="startEditSubtaskLog('${escapeHtml(sub.id)}', ${lIdx})" class="text-slate-400 hover:text-teal-600 px-0.5" title="기록 수정"><i class="fa-solid fa-pen text-[10px]"></i></button>
+                      <button type="button" onclick="removeSubtaskLog(${idx}, ${lIdx})" class="text-slate-300 hover:text-rose-500 px-0.5" title="기록 삭제"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
                   </div>
-                  <button type="button" onclick="removeSubtaskLog(${idx}, ${lIdx})" class="text-slate-300 hover:text-rose-500 shrink-0"><i class="fa-solid fa-xmark"></i></button>
-                </div>
-              `).join('')}</div>` : '<div class="text-[10px] text-slate-400">아직 기록된 소업무 진행상황이 없습니다.</div>'}
+                `;
+              }).join('')}</div>` : '<div class="text-[10px] text-slate-400">아직 기록된 소업무 진행상황이 없습니다.</div>'}
             </div>
           </div>
         ` : '';
