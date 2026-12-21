@@ -434,6 +434,7 @@
     let editingSubtaskId = null;
     let editingSubtaskAssignees = [];
     let editingSubLog = null;
+    let expandedSubtaskIds = new Set();
     let modalInitialSnapshot = '';
     let pendingUploadCount = 0;
     let deferredInstallPrompt = null;
@@ -841,6 +842,7 @@
       activeEditingTaskId = taskId;
       editingSubtaskId = null;
       editingSubLog = null;
+      expandedSubtaskIds = new Set();
       newSubtaskAssignees = [];
       populateMemberSelects();
 
@@ -1075,6 +1077,12 @@
       renderModalDriveLinks();
     }
 
+    function toggleSubtaskExpand(subId) {
+      if (expandedSubtaskIds.has(subId)) expandedSubtaskIds.delete(subId);
+      else expandedSubtaskIds.add(subId);
+      renderModalSubtasks();
+    }
+
     function renderModalSubtasks() {
       const el = document.getElementById('modalSubtasksContainer');
       const doneCnt = modalSubtasks.filter(s => (s.status || (s.done ? '완료' : '준비')) === '완료').length;
@@ -1090,6 +1098,7 @@
         const subFiles = Array.isArray(sub.driveLinks) ? sub.driveLinks : [];
         const subLogs = Array.isArray(sub.logs) ? sub.logs : [];
         const assignees = Array.isArray(sub.assignees) ? sub.assignees : [];
+        const isExpanded = expandedSubtaskIds.has(sub.id);
 
         if (editingSubtaskId === sub.id) {
           return `
@@ -1115,33 +1124,7 @@
           `;
         }
 
-        return `
-          <div class="bg-white rounded-xl border border-slate-200 p-3 space-y-2.5">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0 space-y-1">
-                <div class="flex items-center gap-1.5 flex-wrap">
-                  <span class="text-xs font-extrabold text-slate-900">${escapeHtml(sub.title)}</span>
-                  ${sub.dueDate ? `<span class="text-[10px] text-slate-500"><i class="fa-regular fa-calendar mr-0.5"></i>${escapeHtml(sub.dueDate)}</span>` : ''}
-                  ${subLogs.length ? `<span class="text-[10px] font-bold text-teal-600"><i class="fa-regular fa-comment-dots mr-0.5"></i>${subLogs.length}</span>` : ''}
-                </div>
-                <div class="flex flex-wrap gap-1">
-                  ${assignees.map(m => `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${getMemberBadgeClass(m)}">${escapeHtml(m)}</span>`).join('')}
-                </div>
-              </div>
-              <div class="flex items-center gap-1 shrink-0">
-                <select onchange="changeSubtaskStatus(${idx}, this.value)" class="px-1.5 py-1 rounded-lg border text-[10px] font-bold cursor-pointer ${getStatusClass(st)}">
-                  <option value="준비" ${st === '준비' ? 'selected' : ''}>준비</option>
-                  <option value="진행중" ${st === '진행중' ? 'selected' : ''}>진행중</option>
-                  <option value="완료" ${st === '완료' ? 'selected' : ''}>완료</option>
-                  <option value="보류" ${st === '보류' ? 'selected' : ''}>보류</option>
-                </select>
-                <button type="button" onclick="startEditSubtask('${escapeHtml(sub.id)}')" class="p-1 text-slate-400 hover:text-teal-600" title="소업무 수정"><i class="fa-solid fa-pen text-[11px]"></i></button>
-                <button type="button" onclick="moveSubtask(${idx}, -1)" class="p-1 text-slate-400 hover:text-slate-700" title="위로"><i class="fa-solid fa-chevron-up text-[10px]"></i></button>
-                <button type="button" onclick="moveSubtask(${idx}, 1)" class="p-1 text-slate-400 hover:text-slate-700" title="아래로"><i class="fa-solid fa-chevron-down text-[10px]"></i></button>
-                <button type="button" onclick="removeSubtask(${idx})" class="p-1 text-slate-400 hover:text-rose-600" title="삭제"><i class="fa-solid fa-xmark text-[11px]"></i></button>
-              </div>
-            </div>
-
+        const drawerHtml = isExpanded ? `
             <!-- 소업무 첨부파일 -->
             <div class="pt-2 border-t border-slate-100 space-y-1.5">
               <div class="flex items-center justify-between gap-2 flex-wrap">
@@ -1220,6 +1203,37 @@
                 </div>
               ` : ''}
             </div>
+        ` : '';
+
+        return `
+          <div class="bg-white rounded-xl border border-slate-200 px-3 py-2.5 space-y-2.5 transition">
+            <div onclick="toggleSubtaskExpand('${escapeHtml(sub.id)}')" class="flex items-start justify-between gap-2 cursor-pointer">
+              <div class="min-w-0 space-y-1 flex-1">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <i class="fa-solid fa-chevron-${isExpanded ? 'down' : 'right'} text-[10px] text-slate-400 mr-0.5"></i>
+                  <span class="text-xs font-extrabold text-slate-900">${escapeHtml(sub.title)}</span>
+                  ${sub.dueDate ? `<span class="text-[10px] text-slate-500"><i class="fa-regular fa-calendar mr-0.5"></i>${escapeHtml(sub.dueDate)}</span>` : ''}
+                  ${subFiles.length ? `<span class="text-[10px] font-bold text-sky-600"><i class="fa-solid fa-paperclip mr-0.5"></i>${subFiles.length}</span>` : ''}
+                  ${subLogs.length ? `<span class="text-[10px] font-bold text-teal-600"><i class="fa-regular fa-comment-dots mr-0.5"></i>${subLogs.length}</span>` : ''}
+                </div>
+                <div class="flex flex-wrap gap-1 pl-3.5">
+                  ${assignees.map(m => `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${getMemberBadgeClass(m)}">${escapeHtml(m)}</span>`).join('')}
+                </div>
+              </div>
+              <div onclick="event.stopPropagation()" class="flex items-center gap-1 shrink-0">
+                <select onchange="changeSubtaskStatus(${idx}, this.value)" class="px-1.5 py-1 rounded-lg border text-[10px] font-bold cursor-pointer ${getStatusClass(st)}">
+                  <option value="준비" ${st === '준비' ? 'selected' : ''}>준비</option>
+                  <option value="진행중" ${st === '진행중' ? 'selected' : ''}>진행중</option>
+                  <option value="완료" ${st === '완료' ? 'selected' : ''}>완료</option>
+                  <option value="보류" ${st === '보류' ? 'selected' : ''}>보류</option>
+                </select>
+                <button type="button" onclick="startEditSubtask('${escapeHtml(sub.id)}')" class="p-1 text-slate-400 hover:text-teal-600" title="소업무 수정"><i class="fa-solid fa-pen text-[11px]"></i></button>
+                <button type="button" onclick="moveSubtask(${idx}, -1)" class="p-1 text-slate-400 hover:text-slate-700" title="위로"><i class="fa-solid fa-chevron-up text-[10px]"></i></button>
+                <button type="button" onclick="moveSubtask(${idx}, 1)" class="p-1 text-slate-400 hover:text-slate-700" title="아래로"><i class="fa-solid fa-chevron-down text-[10px]"></i></button>
+                <button type="button" onclick="removeSubtask(${idx})" class="p-1 text-slate-400 hover:text-rose-600" title="삭제"><i class="fa-solid fa-xmark text-[11px]"></i></button>
+              </div>
+            </div>
+            ${drawerHtml}
           </div>
         `;
       }).join('');
@@ -1361,15 +1375,46 @@
       renderModalDriveLinks();
     }
 
+    function extractDriveFileId(url) {
+      const m = String(url || '').match(/[-\w]{25,}/);
+      return m ? m[0] : '';
+    }
+
     function renderModalDriveLinks() {
       const el = document.getElementById('modalDriveLinksContainer');
       const subAttached = modalSubtasks.flatMap(s =>
         (Array.isArray(s.driveLinks) ? s.driveLinks : []).map(f => ({ ...f, _subTitle: s.title }))
       );
+      const combined = [...modalDriveLinks, ...subAttached].filter(f => f && !f.uploading);
       if (!modalDriveLinks.length && !subAttached.length) {
         el.innerHTML = `<div class="text-[11px] text-slate-400">첨부된 파일이 없습니다.</div>`;
         return;
       }
+
+      const imgs = combined.filter(d => {
+        const name = (d.label || d.fileName || '').toLowerCase();
+        const mime = (d.mimeType || '').toLowerCase();
+        return mime.startsWith('image/') || /\.(jpg|jpeg|png|gif|webp|heic)$/i.test(name);
+      });
+
+      const previewHtml = imgs.length ? `
+        <div class="pt-2 border-t border-slate-200/80 space-y-1.5">
+          <div class="text-[11px] font-bold text-sky-800">이미지 미리보기</div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+            ${imgs.map(img => {
+              const fid = extractDriveFileId(img.url);
+              const thumb = fid ? `https://drive.google.com/thumbnail?id=${fid}&sz=w400` : img.url;
+              return `
+                <a href="${escapeHtml(img.url)}" target="_blank" rel="noopener noreferrer" class="block rounded-lg overflow-hidden border border-sky-200 bg-white">
+                  <img src="${thumb}" alt="${escapeHtml(img.label || '')}" class="w-full h-24 object-cover" onerror="this.style.display='none'" />
+                  <div class="px-1.5 py-1 text-[10px] text-slate-600 truncate">${img._subTitle ? `[${escapeHtml(img._subTitle)}] ` : ''}${escapeHtml(img.label || '이미지')}</div>
+                </a>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : '';
+
       el.innerHTML = [
         ...modalDriveLinks.map((f, idx) => f.uploading ? `
           <div class="px-2.5 py-1.5 rounded-lg bg-white border border-slate-200 text-xs text-slate-500 flex items-center gap-2"><i class="fa-solid fa-spinner fa-spin"></i>${escapeHtml(f.label)}</div>
@@ -1383,7 +1428,8 @@
           <div class="px-2.5 py-1.5 rounded-lg bg-teal-50/50 border border-teal-100 flex items-center justify-between gap-2 text-xs">
             <a href="${escapeHtml(f.url)}" target="_blank" rel="noopener noreferrer" class="font-bold text-teal-700 hover:underline truncate"><span class="px-1.5 py-0.5 rounded bg-teal-100 text-teal-800 text-[10px] mr-1.5">${escapeHtml(f._subTitle)}</span>${escapeHtml(f.label || f.fileName || '첨부파일')}</a>
           </div>
-        `)
+        `),
+        previewHtml
       ].join('');
     }
 
