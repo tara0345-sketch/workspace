@@ -6,6 +6,8 @@
   <title>봉사회장단 워크스페이스</title>
   <meta name="theme-color" content="#3730a3" />
   <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" href="./icon.png?v=2" />
+  <link rel="apple-touch-icon" href="./icon.png?v=2" />
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" />
   <style>
@@ -472,6 +474,8 @@
     const SETTINGS_KEY = 'board_workspace_settings_v2';
     const USER_KEY = 'board_workspace_user_v2';
     const INSTALL_DISMISSED_KEY = 'board_workspace_install_dismissed_v1';
+    const TASKS_CACHE_KEY = 'board_workspace_tasks_cache_v1';
+    const CAL_CACHE_KEY = 'board_workspace_cal_cache_v1';
 
     let settings = { gasUrl: DEFAULT_GAS_URL, evangGasUrl: DEFAULT_EVANG_GAS_URL, sharedDriveUrl: '' };
     let currentUser = '';
@@ -601,22 +605,25 @@
         setTimeout(() => openUserProfileModal(), 300);
       }
     }
+    // 캐시된 데이터가 있으면 앱 실행 즉시 화면에 먼저 표시
+    function loadTasksFromCache() {
+      try {
+        const cachedTasks = localStorage.getItem(TASKS_CACHE_KEY);
+        if (cachedTasks) {
+          tasks = JSON.parse(cachedTasks);
+          const cachedCal = localStorage.getItem(CAL_CACHE_KEY);
+          if (cachedCal) sharedCalendarEvents = JSON.parse(cachedCal);
+          renderAll();
+          setSyncBadge(true, '동기화 중...');
+        }
+      } catch (e) {}
+    }
 
-    function getModalSnapshot() {
-      return JSON.stringify({
-        category: modalCategory,
-        title: (document.getElementById('inputTitle')?.value || '').trim(),
-        startDate: document.getElementById('inputStartDate')?.value || '',
-        endDate: document.getElementById('inputEndDate')?.value || '',
-        status: document.getElementById('inputStatus')?.value || '대기',
-        important: Boolean(document.getElementById('inputImportant')?.checked),
-        requester: document.getElementById('inputRequester')?.value || '',
-        notes: (document.getElementById('inputNotes')?.value || '').trim(),
-        assignees: modalAssignees,
-        subtasks: modalSubtasks,
-        driveLinks: modalDriveLinks,
-        logs: modalLogs
-      });
+    function saveTasksToCache() {
+      try {
+        localStorage.setItem(TASKS_CACHE_KEY, JSON.stringify(tasks));
+        localStorage.setItem(CAL_CACHE_KEY, JSON.stringify(sharedCalendarEvents));
+      } catch (e) {}
     }
 
     function sortTasksByPriority(list) {
@@ -804,6 +811,9 @@
     }
 
     async function fetchFromSheet(manual) {
+      if (!manual && tasks.length === 0) {
+        loadTasksFromCache();
+      }
       try {
         const res = await fetch(settings.gasUrl || DEFAULT_GAS_URL);
         const data = await res.json();
@@ -812,6 +822,7 @@
         if (Array.isArray(data.calendarEvents)) {
           sharedCalendarEvents = data.calendarEvents;
         }
+        saveTasksToCache();
         setSyncBadge(true, '실시간 연동');
         document.getElementById('lastSyncText').textContent = '동기화 ' + nowTimeLabel();
         renderAll();
@@ -1066,6 +1077,23 @@
       renderModalLogs();
       modalInitialSnapshot = getModalSnapshot();
       document.getElementById('taskModal').classList.remove('hidden');
+    }
+
+    function getModalSnapshot() {
+      return JSON.stringify({
+        category: modalCategory,
+        title: (document.getElementById('inputTitle')?.value || '').trim(),
+        startDate: document.getElementById('inputStartDate')?.value || '',
+        endDate: document.getElementById('inputEndDate')?.value || '',
+        status: document.getElementById('inputStatus')?.value || '대기',
+        important: Boolean(document.getElementById('inputImportant')?.checked),
+        requester: document.getElementById('inputRequester')?.value || '',
+        notes: (document.getElementById('inputNotes')?.value || '').trim(),
+        assignees: modalAssignees,
+        subtasks: modalSubtasks,
+        driveLinks: modalDriveLinks,
+        logs: modalLogs
+      });
     }
 
     function closeTaskModal(force = false) {
