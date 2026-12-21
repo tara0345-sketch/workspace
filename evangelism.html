@@ -91,6 +91,9 @@
         </div>
 
         <div class="flex items-center gap-1.5 flex-wrap">
+          <button type="button" id="myTasksOnlyBtn" onclick="toggleMyTasksOnly()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-600 hover:bg-teal-50 hover:text-teal-700 transition">
+            <i class="fa-solid fa-user-check mr-1"></i>내 업무찾기
+          </button>
           <button type="button" id="importantOnlyBtn" onclick="toggleImportantOnly()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-600 hover:bg-amber-50 hover:text-amber-700 transition">
             <i class="fa-regular fa-star mr-1"></i>중요만
           </button>
@@ -420,6 +423,7 @@
     let settings = loadSettings();
     let currentUser = localStorage.getItem(STORAGE_USER_KEY) || '남궁은';
     let requesterFilter = '전체';
+    let myTasksOnly = false;
     let importantOnly = false;
     let viewMode = 'list';
     let completedExpanded = false;
@@ -614,6 +618,22 @@
       renderAll();
     }
 
+    function toggleMyTasksOnly() {
+      if (!currentUser) {
+        openProfileModal();
+        showToast('먼저 내 이름을 선택해 주세요.');
+        return;
+      }
+      myTasksOnly = !myTasksOnly;
+      const btn = document.getElementById('myTasksOnlyBtn');
+      if (btn) {
+        btn.className = myTasksOnly
+          ? 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-teal-600 border border-teal-600 text-white transition'
+          : 'px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-600 hover:bg-teal-50 hover:text-teal-700 transition';
+      }
+      renderAll();
+    }
+
     function toggleImportantOnly() {
       importantOnly = !importantOnly;
       const btn = document.getElementById('importantOnlyBtn');
@@ -673,6 +693,11 @@
       const q = (document.getElementById('searchInput').value || '').trim().toLowerCase();
 
       const filtered = tasks.filter(t => {
+        if (myTasksOnly && currentUser) {
+          const isOwner = (t.requester || '') === currentUser;
+          const inSub = Array.isArray(t.subtasks) && t.subtasks.some(s => Array.isArray(s.assignees) && s.assignees.includes(currentUser));
+          if (!isOwner && !inSub) return false;
+        }
         if (importantOnly && !t.important) return false;
         if (statusFilter !== '전체' && t.status !== statusFilter) return false;
         if (requesterFilter !== '전체' && (t.requester || '') !== requesterFilter) return false;
