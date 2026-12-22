@@ -223,6 +223,8 @@
           <div class="text-rose-500">일</div><div>월</div><div>화</div><div>수</div><div>목</div><div>금</div><div class="text-sky-600">토</div>
         </div>
         <div id="calendarGrid" class="grid grid-cols-7 gap-1"></div>
+        <!-- 선택한 날짜의 상세 일정 패널 (모바일 최적화) -->
+        <div id="calendarSelectedDetail" class="pt-3 border-t border-slate-200 space-y-2"></div>
       </div>
     </section>
   </main>
@@ -496,18 +498,6 @@
           </div>
           <p class="text-[10px] text-slate-400 mt-1">버튼과 여백도 비율에 맞춰 함께 조절되어 화면이 깨지지 않습니다.</p>
         </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">전도인실 전용 시트 Apps Script URL</label>
-          <input id="settingGasUrl" type="url" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">봉사회장단 통합 시트 Apps Script URL (양방향 반영)</label>
-          <input id="settingBoardGasUrl" type="url" class="w-full px-3 py-2 rounded-lg border border-slate-300" />
-        </div>
-        <div>
-          <label class="block font-bold text-slate-700 mb-1">공용 구글 드라이브 폴더 URL (선택)</label>
-          <input id="settingSharedDriveUrl" type="url" placeholder="https://drive.google.com/drive/folders/..." class="w-full px-3 py-2 rounded-lg border border-slate-300" />
-        </div>
         <div id="settingsInstallSection" class="pt-2 border-t border-slate-100">
           <button type="button" onclick="triggerInstallApp(true)" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-1.5 shadow-sm">
             <i class="fa-solid fa-download"></i>
@@ -517,8 +507,7 @@
         </div>
       </div>
       <div class="flex justify-end gap-2 pt-2 border-t border-slate-200">
-        <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold">취소</button>
-        <button type="button" onclick="saveSettings()" class="px-4 py-2 rounded-lg bg-teal-600 text-white text-xs font-bold">저장</button>
+        <button type="button" onclick="closeSettingsModal()" class="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">닫기</button>
       </div>
     </div>
   </div>
@@ -586,7 +575,7 @@
     let completedOpen = true;
     let calYear = new Date().getFullYear();
     let calMonth = new Date().getMonth();
-
+    let selectedCalendarDate = getTodayStr();
     let modalAssignees = [];
     let modalSubtasks = [];
     let modalDriveLinks = [];
@@ -824,9 +813,6 @@
     }
 
     function openSettingsModal() {
-      document.getElementById('settingGasUrl').value = settings.gasUrl || '';
-      document.getElementById('settingBoardGasUrl').value = settings.boardGasUrl || '';
-      document.getElementById('settingSharedDriveUrl').value = settings.sharedDriveUrl || '';
       updateFontScaleButtons(localStorage.getItem(FONT_SCALE_KEY) || 'sm');
       document.getElementById('settingsModal').classList.remove('hidden');
     }
@@ -1081,6 +1067,12 @@
       const now = new Date();
       calYear = now.getFullYear();
       calMonth = now.getMonth();
+      selectedCalendarDate = getTodayStr();
+      renderCalendar();
+    }
+
+    function selectCalendarDate(ds) {
+      selectedCalendarDate = ds;
       renderCalendar();
     }
 
@@ -1093,12 +1085,13 @@
       const cells = [];
 
       for (let i = 0; i < firstDay; i++) {
-        cells.push('<div class="min-h-[82px] sm:min-h-[100px] bg-slate-50/50 rounded-lg border border-slate-100"></div>');
+        cells.push('<div class="min-h-[48px] sm:min-h-[100px] bg-slate-50/50 rounded-lg border border-slate-100"></div>');
       }
 
       for (let d = 1; d <= lastDate; d++) {
         const ds = `${calYear}-${String(calMonth + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
         const isToday = ds === todayStr;
+        const isSelected = ds === selectedCalendarDate;
 
         const dayTasks = filteredTasks.filter(t => {
           const s = t.startDate || t.endDate;
@@ -1108,24 +1101,105 @@
 
         const dayEvents = sharedCalendarEvents.filter(ev => ds >= ev.startDate && ds <= ev.endDate);
 
+        const dotItems = [
+          ...dayTasks.map(() => 'bg-teal-500'),
+          ...dayEvents.map(ev => ev.calendarType === 'sermon' ? 'bg-rose-500' : 'bg-sky-500')
+        ];
+        const mobileDots = dotItems.slice(0, 4).map(cls => `<span class="w-1.5 h-1.5 rounded-full ${cls}"></span>`).join('');
+        const extraDotCount = dotItems.length > 4 ? `<span class="text-[9px] font-bold text-slate-400 leading-none">+</span>` : '';
+
+        const borderCls = isSelected
+          ? 'border-teal-600 bg-teal-50/70 ring-1 ring-teal-500'
+          : isToday
+            ? 'border-teal-300 bg-teal-50/30'
+            : 'border-slate-200/70 bg-white hover:bg-slate-50';
+
         cells.push(`
-          <div class="min-h-[82px] sm:min-h-[100px] p-1 rounded-lg border ${isToday ? 'border-teal-500 bg-teal-50/30' : 'border-slate-200/70 bg-white'} flex flex-col gap-0.5 overflow-hidden">
-            <div class="text-[11px] font-bold ${isToday ? 'text-teal-700' : 'text-slate-600'} px-0.5">${d}</div>
-            ${dayTasks.slice(0, 3).map(t => `
-              <button type="button" onclick="openTaskModal('${escapeHtml(t.id)}')" class="text-left px-1 py-0.5 rounded text-[10px] font-bold truncate bg-teal-100 text-teal-800">
-                ${escapeHtml(t.title)}
-              </button>
-            `).join('')}
-            ${dayEvents.slice(0, 3).map(ev => `
-              <div class="px-1 py-0.5 rounded text-[10px] font-semibold truncate ${ev.calendarType === 'sermon' ? 'bg-rose-100 text-rose-800' : 'bg-sky-100 text-sky-800'}" title="[${escapeHtml(ev.calendarLabel)}] ${escapeHtml(ev.title)}">
-                ${ev.time ? `<span class="opacity-70 mr-0.5">${ev.time}</span>` : ''}${escapeHtml(ev.title)}
-              </div>
-            `).join('')}
+          <div onclick="selectCalendarDate('${ds}')" class="min-h-[48px] sm:min-h-[100px] p-1 rounded-lg border ${borderCls} flex flex-col gap-0.5 overflow-hidden cursor-pointer transition">
+            <div class="flex items-center justify-between px-0.5">
+              <span class="text-[11px] font-bold ${isToday || isSelected ? 'text-teal-700' : 'text-slate-600'}">${d}</span>
+            </div>
+            <!-- 모바일: 색깔 점 표시 -->
+            <div class="flex sm:hidden items-center justify-center flex-wrap gap-0.5 pt-1">
+              ${mobileDots}${extraDotCount}
+            </div>
+            <!-- PC: 텍스트 표시 -->
+            <div class="hidden sm:flex flex-col gap-0.5">
+              ${dayTasks.slice(0, 3).map(t => `
+                <button type="button" onclick="event.stopPropagation(); openTaskModal('${escapeHtml(t.id)}')" class="text-left px-1 py-0.5 rounded text-[10px] font-bold truncate bg-teal-100 text-teal-800">
+                  ${escapeHtml(t.title)}
+                </button>
+              `).join('')}
+              ${dayEvents.slice(0, 3).map(ev => `
+                <div class="px-1 py-0.5 rounded text-[10px] font-semibold truncate ${ev.calendarType === 'sermon' ? 'bg-rose-100 text-rose-800' : 'bg-sky-100 text-sky-800'}" title="[${escapeHtml(ev.calendarLabel)}] ${escapeHtml(ev.title)}">
+                  ${ev.time ? `<span class="opacity-70 mr-0.5">${ev.time}</span>` : ''}${escapeHtml(ev.title)}
+                </div>
+              `).join('')}
+            </div>
           </div>
         `);
       }
 
       document.getElementById('calendarGrid').innerHTML = cells.join('');
+      renderCalendarSelectedDetail();
+    }
+
+    function renderCalendarSelectedDetail() {
+      const box = document.getElementById('calendarSelectedDetail');
+      if (!box) return;
+      const ds = selectedCalendarDate || getTodayStr();
+      const filteredTasks = getFilteredTasks();
+      const dayTasks = filteredTasks.filter(t => {
+        const s = t.startDate || t.endDate;
+        const e = t.endDate || t.startDate;
+        return s && e && ds >= s && ds <= e;
+      });
+      const dayEvents = sharedCalendarEvents.filter(ev => ds >= ev.startDate && ds <= ev.endDate);
+
+      const dateObj = new Date(ds + 'T00:00:00');
+      const weekNames = ['일', '월', '화', '수', '목', '금', '토'];
+      const label = !isNaN(dateObj.getTime())
+        ? `${dateObj.getMonth() + 1}월 ${dateObj.getDate()}일 (${weekNames[dateObj.getDay()]})`
+        : ds;
+
+      const itemsHtml = [
+        ...dayTasks.map(t => {
+          const st = normalizeStatus(t.status);
+          return `
+            <div onclick="openTaskModal('${escapeHtml(t.id)}')" class="p-2.5 rounded-xl border border-teal-200 bg-teal-50/60 flex items-center justify-between gap-2 cursor-pointer active:scale-[0.99] transition">
+              <div class="min-w-0 flex-1 space-y-0.5">
+                <div class="flex items-center gap-1.5 flex-wrap">
+                  <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-teal-600 text-white">전도인실</span>
+                  ${t.requester ? `<span class="text-[10px] font-bold text-amber-800 bg-amber-100 px-1.5 py-0.5 rounded">책임: ${escapeHtml(t.requester)}</span>` : ''}
+                  <span class="text-[10px] font-bold text-slate-600 bg-white px-1.5 py-0.5 rounded border border-slate-200">${escapeHtml(st)}</span>
+                </div>
+                <div class="text-xs font-extrabold text-slate-900 break-words">${escapeHtml(t.title)}</div>
+              </div>
+              <i class="fa-solid fa-chevron-right text-[10px] text-slate-400 shrink-0"></i>
+            </div>
+          `;
+        }),
+        ...dayEvents.map(ev => {
+          const isSermon = ev.calendarType === 'sermon';
+          return `
+            <div class="p-2.5 rounded-xl border ${isSermon ? 'border-rose-200 bg-rose-50/60' : 'border-sky-200 bg-sky-50/60'} space-y-0.5">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${isSermon ? 'bg-rose-500 text-white' : 'bg-sky-500 text-white'}">${escapeHtml(ev.calendarLabel || (isSermon ? '집회및설교일정' : '교회전체일정'))}</span>
+                <span class="text-[11px] font-bold ${isSermon ? 'text-rose-700' : 'text-sky-700'}">${ev.time ? escapeHtml(ev.time) : '종일'}</span>
+              </div>
+              <div class="text-xs font-extrabold text-slate-900 break-words">${escapeHtml(ev.title)}</div>
+            </div>
+          `;
+        })
+      ].join('');
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between">
+          <h3 class="text-xs font-extrabold text-slate-900"><i class="fa-regular fa-calendar-check text-teal-600 mr-1.5"></i>${escapeHtml(label)} 일정</h3>
+          <span class="text-[11px] font-bold text-slate-500">${dayTasks.length + dayEvents.length}건</span>
+        </div>
+        ${itemsHtml || '<div class="py-4 text-center text-xs text-slate-400 bg-slate-50 rounded-xl border border-slate-100">선택한 날짜에 등록된 일정이 없습니다.</div>'}
+      `;
     }
 
     function openTaskModal(id = null) {
