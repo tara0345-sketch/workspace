@@ -444,6 +444,27 @@
     </div>
   </div>
 
+  <!-- 내 이름 설정 모달 -->
+  <div id="userProfileModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="anim-modal bg-white rounded-2xl w-full max-w-md p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-extrabold text-slate-900">내 이름 설정</h3>
+        <button type="button" onclick="closeUserProfileModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs text-slate-500">내 이름을 선택하면 <b>[내 업무찾기]</b> 필터와 기록 작성자가 자동으로 지정됩니다.</p>
+      <div class="space-y-3">
+        <div>
+          <div class="text-[11px] font-bold text-rose-700 mb-1.5">전도인</div>
+          <div id="profileEvangMembers" class="flex flex-wrap gap-1.5"></div>
+        </div>
+        <div>
+          <div class="text-[11px] font-bold text-indigo-700 mb-1.5">봉사회장단</div>
+          <div id="profileBoardMembers" class="flex flex-wrap gap-1.5"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
   <!-- 설정 모달 -->
   <div id="settingsModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl w-full max-w-lg p-5 shadow-2xl border border-slate-200 space-y-4">
