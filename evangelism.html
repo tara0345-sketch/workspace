@@ -118,10 +118,6 @@
   <main class="max-w-7xl mx-auto px-3 sm:px-5 py-4 space-y-3">
     <section class="bg-white/95 backdrop-blur rounded-2xl border border-slate-200/80 p-3 shadow-sm space-y-2.5">
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="px-3 py-1.5 rounded-lg text-xs font-bold bg-teal-600 text-white">
-          <i class="fa-solid fa-circle-check mr-1"></i>전도인실 공유 전용
-        </span>
-
         <div class="flex items-center gap-1.5 flex-wrap">
           <button id="myTasksBtn" onclick="toggleMyTasks()" class="px-2.5 py-1.5 rounded-lg text-xs font-bold bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
             <i class="fa-solid fa-user-check mr-1 text-teal-600"></i>내 업무찾기
@@ -444,6 +440,24 @@
     </div>
   </div>
 
+  <!-- 소업무 담당자 빠른 수정 모달 -->
+  <div id="subtaskAssigneeModal" class="hidden fixed inset-0 z-[65] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="anim-modal bg-white rounded-2xl w-full max-w-sm p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="text-sm font-extrabold text-slate-900">소업무 담당자 설정</h3>
+          <p id="subtaskAssigneeModalTitle" class="text-[11px] text-slate-500 truncate"></p>
+        </div>
+        <button type="button" onclick="closeSubtaskAssigneeModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center shrink-0"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <div id="subtaskAssigneeQuickPool" class="flex flex-wrap gap-1.5"></div>
+      <div class="flex justify-end gap-2 pt-2 border-t border-slate-100">
+        <button type="button" onclick="closeSubtaskAssigneeModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">취소</button>
+        <button type="button" onclick="saveQuickSubtaskAssignees()" class="px-4 py-2 rounded-xl bg-teal-600 hover:bg-teal-700 text-white text-xs font-bold">적용</button>
+      </div>
+    </div>
+  </div>
+
   <!-- 내 이름 설정 모달 -->
   <div id="userProfileModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="anim-modal bg-white rounded-2xl w-full max-w-md p-5 shadow-2xl border border-slate-200 space-y-4">
@@ -582,6 +596,8 @@
     let editingSubtaskId = null;
     let editingSubtaskLog = { subId: null, logIdx: -1 };
     let pendingDeleteSubtaskIdx = -1;
+    let quickAssigneeSubIdx = -1;
+    let quickAssigneeSelection = [];
     let activeEditingTaskId = null;
     let pendingUploadCount = 0;
     let deferredPrompt = null;
@@ -1322,6 +1338,46 @@
       closeSubtaskDeleteModal();
     }
 
+    function openSubtaskAssigneeModal(idx) {
+      const sub = modalSubtasks[idx];
+      if (!sub) return;
+      quickAssigneeSubIdx = idx;
+      quickAssigneeSelection = Array.isArray(sub.assignees) ? [...sub.assignees] : [];
+      document.getElementById('subtaskAssigneeModalTitle').textContent = sub.title || '소업무';
+      renderQuickSubtaskAssignees();
+      document.getElementById('subtaskAssigneeModal').classList.remove('hidden');
+    }
+
+    function closeSubtaskAssigneeModal() {
+      quickAssigneeSubIdx = -1;
+      quickAssigneeSelection = [];
+      document.getElementById('subtaskAssigneeModal').classList.add('hidden');
+    }
+
+    function renderQuickSubtaskAssignees() {
+      const pool = document.getElementById('subtaskAssigneeQuickPool');
+      if (!pool) return;
+      pool.innerHTML = ALL_MEMBERS.map(m => {
+        const active = quickAssigneeSelection.includes(m);
+        return `<button type="button" onclick="toggleQuickSubtaskAssignee('${m}')" class="px-2.5 py-1 rounded-lg text-[11px] font-bold border transition ${getMemberChipClass(m, active)}">${m}</button>`;
+      }).join('');
+    }
+
+    function toggleQuickSubtaskAssignee(name) {
+      const idx = quickAssigneeSelection.indexOf(name);
+      if (idx >= 0) quickAssigneeSelection.splice(idx, 1);
+      else quickAssigneeSelection.push(name);
+      renderQuickSubtaskAssignees();
+    }
+
+    function saveQuickSubtaskAssignees() {
+      if (quickAssigneeSubIdx < 0 || !modalSubtasks[quickAssigneeSubIdx]) return;
+      modalSubtasks[quickAssigneeSubIdx].assignees = quickAssigneeSelection.length ? [...quickAssigneeSelection] : ['미정'];
+      closeSubtaskAssigneeModal();
+      renderModalSubtasks();
+      showToast('소업무 담당자가 변경되었습니다. (하단 [저장하기]를 눌러 반영해 주세요)');
+    }
+
     function addSubtaskLog(idx) {
       const sub = modalSubtasks[idx];
       if (!sub) return;
@@ -1510,7 +1566,8 @@
                   ${subLogs.length ? `<span class="text-[10px] text-teal-600 font-bold"><i class="fa-regular fa-comment-dots mr-0.5"></i>${subLogs.length}</span>` : ''}
                 </div>
                 <div class="flex items-center gap-1 flex-wrap">
-                  ${(sub.assignees || []).map(a => `<span class="px-1.5 py-0.5 rounded text-[10px] font-bold ${getMemberBadgeClass(a)}">${escapeHtml(a)}</span>`).join('')}
+                  ${(sub.assignees || []).map(a => `<button type="button" onclick="event.stopPropagation(); openSubtaskAssigneeModal(${idx})" class="px-1.5 py-0.5 rounded text-[10px] font-bold hover:ring-2 hover:ring-teal-300 transition ${getMemberBadgeClass(a)}" title="클릭하여 담당자 변경">${escapeHtml(a)}</button>`).join('')}
+                  ${!(sub.assignees || []).length ? `<button type="button" onclick="event.stopPropagation(); openSubtaskAssigneeModal(${idx})" class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-slate-100 text-slate-500 border border-dashed border-slate-300 hover:bg-slate-200">+ 담당자</button>` : ''}
                 </div>
               </div>
               <div class="flex items-center gap-1 shrink-0">
