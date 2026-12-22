@@ -425,23 +425,21 @@
     </div>
   </div>
 
-  <!-- 내 이름 설정 모달 -->
-  <div id="userProfileModal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
-    <div class="bg-white rounded-2xl w-full max-w-md p-5 shadow-2xl border border-slate-200 space-y-4">
-      <div class="flex items-center justify-between">
-        <h3 class="text-base font-extrabold text-slate-900">내 이름 설정</h3>
-        <button type="button" onclick="closeUserProfileModal()" class="w-8 h-8 rounded-lg hover:bg-slate-100 text-slate-500 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+  <!-- 소업무 삭제 확인 모달 -->
+  <div id="subtaskDeleteConfirmModal" class="hidden fixed inset-0 z-[65] bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+    <div class="anim-modal bg-white rounded-2xl w-full max-w-sm p-5 shadow-2xl border border-slate-200 space-y-4">
+      <div class="flex items-center gap-2.5 text-rose-600">
+        <div class="w-9 h-9 rounded-xl bg-rose-50 border border-rose-200 flex items-center justify-center shrink-0">
+          <i class="fa-regular fa-trash-can"></i>
+        </div>
+        <div class="min-w-0">
+          <h3 class="text-sm font-extrabold text-slate-900">소업무를 삭제할까요?</h3>
+          <p id="subtaskDeleteConfirmTitle" class="text-[11px] text-slate-500 truncate"></p>
+        </div>
       </div>
-      <p class="text-xs text-slate-500">내 이름을 선택하면 <b>[내 업무찾기]</b> 필터와 기록 작성자가 자동으로 지정됩니다.</p>
-      <div class="space-y-3">
-        <div>
-          <div class="text-[11px] font-bold text-rose-700 mb-1.5">전도인</div>
-          <div id="profileEvangMembers" class="flex flex-wrap gap-1.5"></div>
-        </div>
-        <div>
-          <div class="text-[11px] font-bold text-indigo-700 mb-1.5">봉사회장단</div>
-          <div id="profileBoardMembers" class="flex flex-wrap gap-1.5"></div>
-        </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeSubtaskDeleteModal()" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold">취소</button>
+        <button type="button" onclick="confirmRemoveSubtask()" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold">삭제하기</button>
       </div>
     </div>
   </div>
@@ -562,6 +560,7 @@
     let expandedSubtaskIds = new Set();
     let editingSubtaskId = null;
     let editingSubtaskLog = { subId: null, logIdx: -1 };
+    let pendingDeleteSubtaskIdx = -1;
     let activeEditingTaskId = null;
     let pendingUploadCount = 0;
     let deferredPrompt = null;
@@ -1279,9 +1278,27 @@
     }
 
     function removeSubtask(idx) {
-      modalSubtasks.splice(idx, 1);
-      renderModalSubtasks();
-      renderModalDriveLinks();
+      const sub = modalSubtasks[idx];
+      if (!sub) return;
+      pendingDeleteSubtaskIdx = idx;
+      const titleEl = document.getElementById('subtaskDeleteConfirmTitle');
+      if (titleEl) titleEl.textContent = `'${sub.title || '소업무'}' 항목을 삭제합니다.`;
+      document.getElementById('subtaskDeleteConfirmModal').classList.remove('hidden');
+    }
+
+    function closeSubtaskDeleteModal() {
+      pendingDeleteSubtaskIdx = -1;
+      document.getElementById('subtaskDeleteConfirmModal').classList.add('hidden');
+    }
+
+    function confirmRemoveSubtask() {
+      if (pendingDeleteSubtaskIdx >= 0 && modalSubtasks[pendingDeleteSubtaskIdx]) {
+        modalSubtasks.splice(pendingDeleteSubtaskIdx, 1);
+        renderModalSubtasks();
+        renderModalDriveLinks();
+        showToast('소업무가 삭제되었습니다. (하단 [저장하기]를 눌러 반영해 주세요)');
+      }
+      closeSubtaskDeleteModal();
     }
 
     function addSubtaskLog(idx) {
