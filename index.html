@@ -540,9 +540,9 @@
   </button>
 
   <!-- AI 도우미 패널 모달 -->
-  <div id="aiAssistantModal" class="hidden fixed inset-0 z-[70] bg-slate-900/40 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="anim-modal bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[82vh]">
-      <div class="px-4 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 text-white flex items-center justify-between">
+  <div id="aiAssistantModal" class="hidden fixed inset-0 z-[70] bg-slate-900/40 backdrop-blur-xs flex items-start sm:items-center justify-center pt-10 sm:pt-4 px-2 sm:px-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
+    <div class="anim-modal bg-white w-full sm:max-w-md rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[72dvh] sm:max-h-[82vh]">
+      <div class="px-4 py-3 bg-gradient-to-r from-indigo-600 to-violet-600 text-white flex items-center justify-between shrink-0">
         <div class="flex items-center gap-2">
           <span class="w-7 h-7 rounded-lg bg-white/20 flex items-center justify-center"><i class="fa-solid fa-wand-magic-sparkles text-xs"></i></span>
           <div>
@@ -563,7 +563,7 @@
           <button type="button" onclick="askAiPreset('subtasks')" class="px-2.5 py-1 rounded-full bg-amber-50 hover:bg-amber-100 text-amber-800 border border-amber-200 text-[11px] font-bold shrink-0">미완료 소업무</button>
         </div>
         <form onsubmit="submitAiQuestion(event)" class="flex gap-1.5">
-          <input id="aiQuestionInput" type="text" placeholder="예: 김선도 담당 업무 알려줘, 마감 임박한 거..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-indigo-500" />
+          <input id="aiQuestionInput" type="text" onfocus="setTimeout(()=>this.scrollIntoView({block:'center',behavior:'smooth'}),250)" placeholder="예: 김선도 담당 업무 알려줘, 마감 임박한 거..." class="flex-1 px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:border-indigo-500" />
           <button type="submit" class="px-3.5 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold shrink-0">질문</button>
         </form>
       </div>
