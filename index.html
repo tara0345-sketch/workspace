@@ -2114,47 +2114,87 @@
     function openAiAssistant() {
       const modal = document.getElementById('aiAssistantModal');
       const box = document.getElementById('aiMessagesBox');
-      modal.classList.remove('hidden');
-      if (!box.children.length) {
-        askAiPreset('briefing');
+      if (modal) modal.classList.remove('hidden');
+      if (box && !box.children.length) {
+        appendAiMsg('ai', generateAiReply('브리핑'));
       }
     }
+
     function closeAiAssistant() {
-      document.getElementById('aiAssistantModal').classList.add('hidden');
+      const modal = document.getElementById('aiAssistantModal');
+      if (modal) modal.classList.add('hidden');
     }
+
     function appendAiMsg(role, html) {
       const box = document.getElementById('aiMessagesBox');
-      const wrap = document.createElement('div');
-      wrap.className = role === 'user' ? 'flex justify-end anim-row' : 'flex justify-start anim-row';
-      wrap.innerHTML = role === 'user'
-        ? `<div class="max-w-[82%] px-3 py-2 rounded-2xl rounded-tr-sm bg-indigo-600 text-white font-semibold">${escapeHtml(html)}</div>`
+      if (!box) return;
+      const div = document.createElement('div');
+      div.className = role === 'user' ? 'flex justify-end anim-row' : 'flex justify-start anim-row';
+      div.innerHTML = role === 'user'
+        ? `<div class="max-w-[85%] px-3 py-2 rounded-2xl rounded-tr-sm bg-indigo-600 text-white font-semibold leading-relaxed">${escapeHtml(html)}</div>`
         : `<div class="max-w-[92%] px-3.5 py-2.5 rounded-2xl rounded-tl-sm bg-white border border-slate-200 text-slate-800 shadow-2xs leading-relaxed">${html}</div>`;
-      box.appendChild(wrap);
+      box.appendChild(div);
       box.scrollTop = box.scrollHeight;
     }
+
     function askAiPreset(type) {
-      if (type === 'briefing') {
-        appendAiMsg('user', '오늘 브리핑해줘');
-        appendAiMsg('ai', generateAiReply('브리핑'));
-      } else if (type === 'urgent') {
-        appendAiMsg('user', '마감 임박 업무 알려줘');
-        appendAiMsg('ai', generateAiReply('마감 임박'));
-      } else if (type === 'mine') {
-        appendAiMsg('user', '내 할 일 요약해줘');
-        appendAiMsg('ai', generateAiReply('내 할 일'));
-      } else if (type === 'subtasks') {
-        appendAiMsg('user', '미완료 소업무 정리해줘');
-        appendAiMsg('ai', generateAiReply('소업무'));
+      const map = {
+        briefing: '오늘 워크스페이스 브리핑해줘',
+        urgent: '마감 임박하거나 지연된 업무 알려줘',
+        mine: '내 할 일 요약해줘',
+        subtasks: '미완료 소업무 정리해줘'
+      };
+      const input = document.getElementById('aiQuestionInput');
+      if (input) {
+        input.value = map[type] || '오늘 브리핑';
+        submitAiQuestion(new Event('submit'));
       }
     }
-    function submitAiQuestion(e) {
+
+    async function submitAiQuestion(e) {
       e.preventDefault();
       const input = document.getElementById('aiQuestionInput');
       const q = (input.value || '').trim();
       if (!q) return;
       input.value = '';
       appendAiMsg('user', q);
-      setTimeout(() => appendAiMsg('ai', generateAiReply(q)), 180);
+
+      const box = document.getElementById('aiMessagesBox');
+      const loadingEl = document.createElement('div');
+      loadingEl.className = 'flex justify-start anim-row';
+      loadingEl.innerHTML = `<div class="px-3.5 py-2 rounded-2xl rounded-tl-sm bg-white border border-slate-200 text-slate-500 text-xs flex items-center gap-2"><i class="fa-solid fa-spinner fa-spin text-indigo-600"></i><span>AI가 업무 데이터를 분석 중입니다...</span></div>`;
+      box.appendChild(loadingEl);
+      box.scrollTop = box.scrollHeight;
+
+      try {
+        const res = await fetch(settings.gasUrl || DEFAULT_GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'askAI',
+            question: q,
+            currentUser: currentUser || '',
+            tasks: tasks
+          })
+        });
+        const data = await res.json();
+        loadingEl.remove();
+        if (data && data.ok && data.reply) {
+          const formatted = escapeHtml(data.reply)
+            .replace(/\*\*(.*?)\*\*/g, '<b>$1</b>')
+            .replace(/\n/g, '<br/>');
+          appendAiMsg('ai', formatted);
+          return;
+        }
+        if (data && data.error === 'NO_API_KEY') {
+          appendAiMsg('ai', generateAiReply(q) + '<div class="mt-2 pt-2 border-t border-slate-100 text-[10px] text-amber-600">※ Apps Script에 GEMINI_API_KEY를 설정하면 진짜 AI로 자유 대화가 가능합니다.</div>');
+          return;
+        }
+        appendAiMsg('ai', generateAiReply(q));
+      } catch (err) {
+        loadingEl.remove();
+        appendAiMsg('ai', generateAiReply(q));
+      }
     }
     function generateAiReply(query) {
       const q = query.toLowerCase();
